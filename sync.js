@@ -27,6 +27,19 @@ const Sync = {
     const id = (await this.json(this.D + '?fields=id', 'POST', { name: 'I miei viaggi - dati', mimeType: 'application/vnd.google-apps.spreadsheet', appProperties: { app: 'imieiviaggi' } })).id;
     return id;
   },
+  // Cartelle su Drive: "I miei viaggi" con il foglio, e dentro una per viaggio con i voucher. Si riconoscono dall'etichetta, quindi si possono spostare o rinominare.
+  async folder(tag, name, parent) {
+    const q = encodeURIComponent(`appProperties has { key='cartella' and value='${tag}' } and trashed=false and mimeType='application/vnd.google-apps.folder'`);
+    const f = (await this.json(this.D + '?q=' + q + '&orderBy=createdTime&fields=files(id)')).files;
+    if (f.length) return f[0].id;
+    return (await this.json(this.D + '?fields=id', 'POST', { name, mimeType: 'application/vnd.google-apps.folder', appProperties: { cartella: tag }, ...(parent ? { parents: [parent] } : {}) })).id;
+  },
+  async tidy(id) {
+    if (DB.meta.ordinato === id) return;
+    const dir = await this.folder('principale', 'I miei viaggi'), old = (await this.json(`${this.D}/${id}?fields=parents`)).parents || [];
+    if (!old.includes(dir)) await this.json(`${this.D}/${id}?addParents=${dir}${old.length ? '&removeParents=' + old.join(',') : ''}&fields=id`, 'PATCH', {});
+    await DB.setMeta('ordinato', id);
+  },
   async ensureTabs(id) {
     const have = (await this.json(`${this.S}/${id}?fields=sheets.properties(title)`)).sheets.map(s => s.properties.title), miss = Object.keys(TABS).filter(t => !have.includes(t));
     if (miss.length) await this.json(`${this.S}/${id}:batchUpdate`, 'POST', { requests: miss.map(title => ({ addSheet: { properties: { title, gridProperties: { frozenRowCount: 1 } } } })) });
@@ -49,6 +62,7 @@ const Sync = {
     try {
       await this.auth();
       const id = DB.meta.sheet || await this.sheet(); if (!DB.meta.sheet) { await this.ensureTabs(id); await DB.setMeta('sheet', id); }
+      await this.tidy(id).catch(() => {}); // se la cartella non riesce, i dati passano lo stesso
       await this.uploads();
       const names = Object.keys(TABS), snap = new Map([...DB.rec].map(([k, v]) => [k, { ...v }])), clash = [];
       const got = (await this.json(`${this.S}/${id}/values:batchGet?majorDimension=ROWS&` + names.map(n => 'ranges=' + encodeURIComponent(n + '!A1:AZ')).join('&'))).valueRanges;
@@ -81,7 +95,8 @@ const Sync = {
   async uploads() {
     for (const a of DB.list('allegati', a => !a.driveId)) {
       const blob = await DB.getBlob(a.id); if (!blob) continue;
-      const f = new FormData(); f.append('metadata', new Blob([JSON.stringify({ name: a.nome, appProperties: { app: 'imieiviaggi-allegato' } })], { type: 'application/json' })); f.append('file', blob);
+      const t = DB.get(a.viaggio), dir = await this.folder(a.viaggio, t?.nome || 'Viaggio', await this.folder('principale', 'I miei viaggi'));
+      const f = new FormData(); f.append('metadata', new Blob([JSON.stringify({ name: a.nome, parents: [dir], appProperties: { app: 'imieiviaggi-allegato' } })], { type: 'application/json' })); f.append('file', blob);
       const r = await (await this.api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', body: f })).json();
       DB.set([{ id: a.id, driveId: r.id }], { undo: false, silent: true });
     }
