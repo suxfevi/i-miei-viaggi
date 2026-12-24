@@ -144,15 +144,14 @@ const DO = {
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; if (b.tagName === 'A') e.preventDefault(); DO[b.dataset.a](b.dataset); });
 let last = ''; addEventListener('hashchange', () => { close(); render(); if (location.hash !== last) scrollTo(0, 0); last = location.hash; });
-addEventListener('online', () => { render(); Sync.token && Sync.run(); }); addEventListener('offline', render); addEventListener('pagehide', flush);
-document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else if (Sync.token && Date.now() < Sync.exp) Sync.run(); });
-// Google apre l'accesso solo dopo un tocco: il primo tocco dopo l'apertura aggiorna i dati.
-addEventListener('pointerup', () => { if (Sync.on && DB.meta.sheet && navigator.onLine) Sync.run(); }, { once: true });
-let st; DB.subs.push(() => { render(); clearTimeout(st); if (Sync.token && Date.now() < Sync.exp && !Sync.busy && !Sync.error && DB.dirty()) st = setTimeout(() => Sync.run(), 4000); });
+addEventListener('online', () => { render(); Sync.ready && Sync.run(); }); addEventListener('offline', render); addEventListener('pagehide', flush);
+document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); else if (Sync.ready) Sync.run(); });
+let st; DB.subs.push(() => { render(); clearTimeout(st); if (Sync.ready && !Sync.busy && !Sync.error && DB.dirty()) st = setTimeout(() => Sync.run(), 4000); });
 (async () => {
-  await DB.open();
+  await DB.open(); Sync.restore();
   if (CONFIG.DEMO && !DB.rec.size) try { DB.set((await (await fetch('viaggi.json')).json()).righe, { undo: false, silent: true }); } catch {}
   render(); const { t, v } = route(), g = t && v === 'programma' && ofT('giorni', t).find(g => g.data === today()); if (g) document.getElementById('g-' + g.id)?.scrollIntoView();
+  if (Sync.on && Sync.ready) Sync.run();
   if ('serviceWorker' in navigator && !CONFIG.DEMO) {
     const had = !!navigator.serviceWorker.controller; let done = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !done) { done = true; location.reload(); } });

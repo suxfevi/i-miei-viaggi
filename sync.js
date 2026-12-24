@@ -3,18 +3,21 @@ const Sync = {
   token: null, exp: 0, busy: false, error: '', need: false,
   get on() { return !!CONFIG.CLIENT_ID; },
   loadGis() { return this.gis ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = ok; s.onerror = () => { this.gis = null; no(new Error('Accesso Google non raggiungibile')); }; document.head.append(s); }); },
+  // L'accesso di Google dura circa un'ora: si tiene sul dispositivo, cosi' riaprendo il sito non lo richiede.
+  restore() { const t = DB.meta.accesso; if (t && Date.now() < t.exp) { this.token = t.token; this.exp = t.exp; } },
+  get ready() { return !!this.token && Date.now() < this.exp; },
   async auth() {
-    if (this.token && Date.now() < this.exp) return;
+    if (this.ready) return;
     await this.loadGis();
     await new Promise((ok, no) => google.accounts.oauth2.initTokenClient({
       client_id: CONFIG.CLIENT_ID, scope: 'https://www.googleapis.com/auth/drive.file', prompt: '', login_hint: DB.meta.email || undefined,
-      callback: r => { if (r.error) return no(new Error('Accesso non riuscito')); this.token = r.access_token; this.exp = Date.now() + (r.expires_in - 120) * 1000; ok(); },
+      callback: r => { if (r.error) return no(new Error('Accesso non riuscito')); this.token = r.access_token; this.exp = Date.now() + (r.expires_in - 120) * 1000; DB.setMeta('accesso', { token: this.token, exp: this.exp }).catch(() => {}); ok(); },
       error_callback: () => no(new Error('Accesso Google chiuso o bloccato')),
     }).requestAccessToken());
   },
   async api(url, opt = {}) {
     const r = await fetch(url, { ...opt, headers: { Authorization: 'Bearer ' + this.token, ...(opt.headers || {}) } });
-    if (r.status === 401) this.token = null;
+    if (r.status === 401) { this.token = null; DB.setMeta('accesso', null).catch(() => {}); }
     if (!r.ok) throw new Error('Google ha risposto ' + r.status);
     return r;
   },
@@ -61,6 +64,7 @@ const Sync = {
     this.busy = true; this.error = ''; DB.emit();
     try {
       await this.auth();
+      if (!DB.meta.email) await this.json('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)').then(r => DB.setMeta('email', r.user?.emailAddress || '')).catch(() => {}); // evita la scelta dell'account
       const id = DB.meta.sheet || await this.sheet(); if (!DB.meta.sheet) { await this.ensureTabs(id); await DB.setMeta('sheet', id); }
       await this.tidy(id).catch(() => {}); // se la cartella non riesce, i dati passano lo stesso
       await this.uploads();
