@@ -1,5 +1,5 @@
 // Apre sempre dalla copia salvata. A ogni modifica del sito cambiare V: cosi' compare l'avviso "Nuova versione".
-const V = 'viaggi-4', FILES = ['./', 'index.html', 'app.css', 'config.js', 'store.js', 'sync.js', 'app.js', 'manifest.webmanifest', 'icons/192.png', 'icons/512.png'];
+const V = 'viaggi-5', FILES = ['./', 'index.html', 'app.css', 'config.js', 'store.js', 'sync.js', 'app.js', 'manifest.webmanifest', 'icons/192.png', 'icons/512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('viaggi-') && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('message', e => e.data === 'aggiorna' && self.skipWaiting());

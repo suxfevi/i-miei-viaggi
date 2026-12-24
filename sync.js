@@ -53,6 +53,7 @@ const Sync = {
     for (const k of TABS[tab]) {
       const lv = l?.[k] || '', rv = r?.[k] || '', bv = b?.[k] || '';
       if (lv === rv || !l) m[k] = rv; else if (!r) m[k] = lv;
+      else if (!b && (!lv || !rv)) m[k] = lv || rv; // prima unione: un campo vuoto non e' un conflitto
       else if (b && lv === bv) m[k] = rv; else if (b && rv === bv) m[k] = lv;
       else { m[k] = b ? lv : rv; clash.push({ id: m.id, campo: k, tenuto: m[k], altro: b ? rv : lv, quando: new Date().toISOString() }); }
     }
