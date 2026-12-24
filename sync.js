@@ -1,0 +1,90 @@
+// Sincronizzazione con un Google Sheet privato creato dal sito stesso (permesso drive.file: vede solo i propri file).
+const Sync = {
+  token: null, exp: 0, busy: false, error: '', need: false,
+  get on() { return !!CONFIG.CLIENT_ID; },
+  loadGis() { return this.gis ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = ok; s.onerror = () => { this.gis = null; no(new Error('Accesso Google non raggiungibile')); }; document.head.append(s); }); },
+  async auth() {
+    if (this.token && Date.now() < this.exp) return;
+    await this.loadGis();
+    await new Promise((ok, no) => google.accounts.oauth2.initTokenClient({
+      client_id: CONFIG.CLIENT_ID, scope: 'https://www.googleapis.com/auth/drive.file', prompt: '', login_hint: DB.meta.email || undefined,
+      callback: r => { if (r.error) return no(new Error('Accesso non riuscito')); this.token = r.access_token; this.exp = Date.now() + (r.expires_in - 120) * 1000; ok(); },
+      error_callback: () => no(new Error('Accesso Google chiuso o bloccato')),
+    }).requestAccessToken());
+  },
+  async api(url, opt = {}) {
+    const r = await fetch(url, { ...opt, headers: { Authorization: 'Bearer ' + this.token, ...(opt.headers || {}) } });
+    if (r.status === 401) this.token = null;
+    if (!r.ok) throw new Error('Google ha risposto ' + r.status);
+    return r;
+  },
+  json(url, method, body) { return this.api(url, body ? { method, body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } } : {}).then(r => r.json()); },
+  S: 'https://sheets.googleapis.com/v4/spreadsheets', D: 'https://www.googleapis.com/drive/v3/files',
+  async sheet() {
+    const q = encodeURIComponent("appProperties has { key='app' and value='imieiviaggi' } and trashed=false and mimeType='application/vnd.google-apps.spreadsheet'");
+    const f = (await this.json(this.D + '?q=' + q + '&orderBy=createdTime&fields=files(id,name)')).files;
+    if (f.length) return f[0].id;
+    const id = (await this.json(this.D + '?fields=id', 'POST', { name: 'I miei viaggi - dati', mimeType: 'application/vnd.google-apps.spreadsheet', appProperties: { app: 'imieiviaggi' } })).id;
+    return id;
+  },
+  async ensureTabs(id) {
+    const have = (await this.json(`${this.S}/${id}?fields=sheets.properties(title)`)).sheets.map(s => s.properties.title), miss = Object.keys(TABS).filter(t => !have.includes(t));
+    if (miss.length) await this.json(`${this.S}/${id}:batchUpdate`, 'POST', { requests: miss.map(title => ({ addSheet: { properties: { title, gridProperties: { frozenRowCount: 1 } } } })) });
+  },
+  // Unione campo per campo: b = ultima versione comune, l = qui, r = sul foglio.
+  merge(tab, b, l, r, clash) {
+    const m = { id: (l || r).id, tab };
+    for (const k of TABS[tab]) {
+      const lv = l?.[k] || '', rv = r?.[k] || '', bv = b?.[k] || '';
+      if (lv === rv || !l) m[k] = rv; else if (!r) m[k] = lv;
+      else if (b && lv === bv) m[k] = rv; else if (b && rv === bv) m[k] = lv;
+      else { m[k] = b ? lv : rv; clash.push({ id: m.id, campo: k, tenuto: m[k], altro: b ? rv : lv, quando: new Date().toISOString() }); }
+    }
+    return m;
+  },
+  async run() {
+    if (!this.on || this.busy) return;
+    if (!navigator.onLine) { this.error = ''; DB.emit(); return; }
+    this.busy = true; this.error = ''; DB.emit();
+    try {
+      await this.auth();
+      const id = DB.meta.sheet || await this.sheet(); if (!DB.meta.sheet) { await this.ensureTabs(id); await DB.setMeta('sheet', id); }
+      await this.uploads();
+      const names = Object.keys(TABS), snap = new Map([...DB.rec].map(([k, v]) => [k, { ...v }])), clash = [];
+      const got = (await this.json(`${this.S}/${id}/values:batchGet?majorDimension=ROWS&` + names.map(n => 'ranges=' + encodeURIComponent(n + '!A1:AZ')).join('&'))).valueRanges;
+      const merged = new Map(), data = [], gone = new Set();
+      names.forEach((tab, i) => {
+        const rows = got[i].values || [], head = [...(rows[0] || [])], n0 = head.length; TABS[tab].forEach(c => head.includes(c) || head.push(c));
+        if (head.length !== n0) data.push({ range: tab + '!A1', values: [head] });
+        const remote = new Map(); rows.slice(1).forEach((row, j) => { const o = {}; head.forEach((c, x) => o[c] = String(row[x] ?? '')); if (o.id) remote.set(o.id, { o, at: j + 2, row }); });
+        let last = Math.max(rows.length, 1);
+        for (const k of new Set([...remote.keys(), ...[...snap.values()].filter(x => x.tab === tab).map(x => x.id)])) {
+          const l = snap.get(k), rr = remote.get(k), b = DB.base.get(k);
+          if (!rr && b && TABS[tab].every(c => (l[c] || '') === (b[c] || ''))) { gone.add(k); continue; } // riga tolta dal foglio
+          const m = this.merge(tab, b, l, rr?.o, clash); merged.set(k, m);
+          if (!rr || TABS[tab].some(c => (m[c] || '') !== (rr.o[c] || ''))) data.push({ range: `${tab}!A${rr ? rr.at : ++last}`, values: [head.map((c, x) => TABS[tab].includes(c) ? m[c] || '' : rr?.row[x] ?? '')] });
+        }
+      });
+      if (data.length) await this.json(`${this.S}/${id}/values:batchUpdate`, 'POST', { valueInputOption: 'RAW', data });
+      const w = [], wb = [];
+      for (const [k, m] of merged) { // tiene quello che e' stato scritto mentre la rete lavorava
+        const now = DB.rec.get(k), s = snap.get(k), keep = { ...m }; if (now && s) for (const c of TABS[m.tab]) if ((now[c] || '') !== (s[c] || '')) keep[c] = now[c] || '';
+        DB.rec.set(k, keep); DB.base.set(k, m); w.push([k, keep]); wb.push([k, m]);
+      }
+      gone.forEach(k => { DB.rec.delete(k); DB.base.delete(k); w.push([k]); wb.push([k]); });
+      await DB.write('rec', w); await DB.write('base', wb);
+      if (clash.length) await DB.setMeta('conflitti', [...clash, ...(DB.meta.conflitti || [])].slice(0, 50));
+      await this.downloads(); await DB.setMeta('ultima', new Date().toISOString()); this.need = false;
+    } catch (e) { this.error = e.message || 'Errore'; if (/404/.test(this.error)) DB.setMeta('sheet', ''); }
+    this.busy = false; DB.emit();
+  },
+  async uploads() {
+    for (const a of DB.list('allegati', a => !a.driveId)) {
+      const blob = await DB.getBlob(a.id); if (!blob) continue;
+      const f = new FormData(); f.append('metadata', new Blob([JSON.stringify({ name: a.nome, appProperties: { app: 'imieiviaggi-allegato' } })], { type: 'application/json' })); f.append('file', blob);
+      const r = await (await this.api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', body: f })).json();
+      DB.set([{ id: a.id, driveId: r.id }], { undo: false, silent: true });
+    }
+  },
+  async downloads() { for (const a of DB.list('allegati', a => a.driveId && !DB.blobs.has(a.id))) await DB.putBlob(a.id, await (await this.api(this.D + '/' + a.driveId + '?alt=media')).blob()); },
+};
