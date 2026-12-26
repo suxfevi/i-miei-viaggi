@@ -8,7 +8,7 @@ const TABS = {
   appunti: ['viaggio', 'tipo', 'testo', 'scadenza', 'dire', 'fatto', 'ordine'],
   allegati: ['viaggio', 'prenotazione', 'nome', 'mime', 'driveId'],
 };
-for (const t in TABS) TABS[t] = ['id', ...TABS[t], 'eliminato'];
+for (const t in TABS) TABS[t] = ['id', ...TABS[t], 'eliminato', 'cancellato']; // cancellato: quando|cosa e' stato eliminato, per il cestino
 
 const DB = {
   rec: new Map(), base: new Map(), meta: {}, blobs: new Map(), idb: null, subs: [],
@@ -52,7 +52,7 @@ const DB = {
   undo() {
     const b = this.undoStack.pop(); if (!b) return false;
     this.set(b.map(([id, old, next]) => {
-      if (!old) return { ...this.rec.get(id), eliminato: '1' };
+      if (!old) return { ...this.rec.get(id), eliminato: '1', cancellato: '-' };
       const back = { id }; for (const k of new Set([...Object.keys(next), ...Object.keys(old)])) if ((old[k] || '') !== (next[k] || '')) back[k] = old[k] || ''; return back; // solo i campi cambiati
     }), { undo: false }); return true;
   },
