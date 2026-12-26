@@ -73,10 +73,13 @@ function home() {
 // Le quattro icone sotto ogni attivita', nell'ordine: Done, Tell pax, costo personale, money pot. Disegni: Lucide (licenza ISC).
 const SEGNI = [['fatto', 'Done', `<rect width="8" height="4" x="8" y="2" rx="1" ry="1" /> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /> <path d="m9 14 2 2 4-4" />`], ['dire', 'Tell pax', `<path d="M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" /> <path d="M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14" /> <path d="M8 6v8" />`], ['costo', 'Costo personale', `<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" /> <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />`], ['pot', 'Money pot', `<path d="M11 17h3v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-3a3.16 3.16 0 0 0 2-2h1a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1h-1a5 5 0 0 0-2-4V3a4 4 0 0 0-3.2 1.6l-.3.4H11a6 6 0 0 0-6 6v1a5 5 0 0 0 2 4v3a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1z" /> <path d="M16 10h.01" /> <path d="M2 8v1a2 2 0 0 0 2 2h1" />`]];
 let imp = null, impT, inR = false; // importo che si sta scrivendo dentro l'icona
-const segni = p => `<div class="ics">${SEGNI.map(([k, l, d]) => { const v = nz(p[k]), money = k === 'costo' || k === 'pot', svg = `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-  if (imp?.id === p.id && imp.k === k) return `<span class="ic ${k} on">${svg}<input data-imp value="${esc(imp.v)}" size="5" enterkeyhint="done" aria-label="${l}, importo" placeholder="€"></span>`;
+// Nella giornata si tocca solo Done, le altre si vedono se accese; dentro l'attivita' (mod) si cambiano tutte.
+const segni = (p, mod) => `<div class="ics">${SEGNI.map(([k, l, d]) => { const v = nz(p[k]), money = k === 'costo' || k === 'pot', svg = `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  if (!mod && k !== 'fatto') return v ? `<span class="ic ${k} on" role="img" aria-label="${l}${money ? ' ' + esc(v) : ''}" title="${l}">${svg}${money ? `<b>${esc(v)}</b>` : `<em>${ico('ok')}</em>`}</span>` : '';
+  if (mod && imp?.id === p.id && imp.k === k) return `<span class="ic ${k} on">${svg}<input data-imp value="${esc(imp.v)}" size="5" enterkeyhint="done" aria-label="${l}, importo" placeholder="€"></span>`;
   return `<button class="ic ${k} ${v ? 'on' : ''}" data-a="segno" data-id="${p.id}" data-k2="${k}" aria-label="${l}${money && v ? ' ' + esc(v) : ''}" title="${l}" ${money ? '' : `aria-pressed="${!!v}"`}>${svg}${money && v ? `<b>${esc(v)}</b>` : ''}${!money && v ? `<em>${ico('ok')}</em>` : ''}</button>`; }).join('')}</div>`;
-const salvaImp = () => { clearTimeout(impT); if (!imp) return; const { id, k, v } = imp, x = nz(v); imp = null; const n = /^\d+([.,]\d+)?$/.test(x) ? x + ' €' : x; if (n !== nz(DB.get(id)?.[k])) DB.set([{ id, [k]: n }]); else render(); };
+const salvaImp = () => { clearTimeout(impT); if (!imp) return; const { id, k, v } = imp, x = nz(v); imp = null; const n = /^\d+([.,]\d+)?$/.test(x) ? x + ' €' : x; if (bozza?.id === id) bozza[k] = n; else if (n !== nz(DB.get(id)?.[k])) DB.set([{ id, [k]: n }]); segniPan(); };
+const segniPan = () => { const c = $('#panel .ics'), r = bozza || DB.get(ed); if (!c || !r) return; inR = true; c.outerHTML = segni(r, true); inR = false; const i = $('[data-imp]'); if (i) { i.focus({ preventScroll: true }); i.setSelectionRange(i.value.length, i.value.length); } };
 document.addEventListener('input', e => { if (imp && e.target.dataset.imp !== undefined) imp.v = e.target.value; });
 document.addEventListener('focusout', e => { if (!inR && imp && e.target.dataset?.imp !== undefined) { clearTimeout(impT); impT = setTimeout(salvaImp, 300); } });
 document.addEventListener('keydown', e => { if (imp && e.key === 'Enter' && e.target.dataset.imp !== undefined) salvaImp(); });
@@ -110,7 +113,7 @@ const tellT = r => r.tab === 'appunti' ? r.testo : eff(r).titolo;
 function dafare(t) {
   const A = ofT('appunti', t.id).sort((a, b) => (a.fatto === '1') - (b.fatto === '1') || (a.scadenza || '9').localeCompare(b.scadenza || '9') || num(a.ordine) - num(b.ordine)), T = tells(t.id).sort((a, b) => (a.dire === 'Detto') - (b.dire === 'Detto'));
   const sec = (k, h) => `<section class="sec"><div class="sh"><h2>${h}</h2>${add('Aggiungi', 'appunti', { tipo: k })}</div>${A.filter(a => a.tipo === k).map(a => chk(a, a.fatto === '1', 'done', a.testo, okD(a.scadenza) ? 'entro ' + due(a.scadenza) : '')).join('') || '<p class="empty">Niente qui.</p>'}</section>`;
-  return `<div class="cols"><div>${sec('Da fare', 'Da fare')}<section class="sec"><div class="sh"><h2>Da dire ai pax</h2>${T.some(r => r.dire !== 'Detto') ? '<button class="btn small" data-a="copy">Copia per WhatsApp</button>' : ''}</div>${T.map(r => chk(r, r.dire === 'Detto', 'tell', tellT(r), r.tab === 'attivita' ? esc(fd(DB.get(r.giorno)?.data) + ' ' + (r.ora || '')) : '')).join('') || '<p class="empty">Tocca il megafono su un\'attività, o segna "Da dire" su un appunto, e lo ritrovi qui.</p>'}</section></div><div>${sec('Da portare', 'Da portare')}${sec('Da sapere', 'Da sapere')}</div></div>`;
+  return `<div class="cols"><div>${sec('Da fare', 'Da fare')}<section class="sec"><div class="sh"><h2>Da dire ai pax</h2>${T.some(r => r.dire !== 'Detto') ? '<button class="btn small" data-a="copy">Copia per WhatsApp</button>' : ''}</div>${T.map(r => chk(r, r.dire === 'Detto', 'tell', tellT(r), r.tab === 'attivita' ? esc(fd(DB.get(r.giorno)?.data) + ' ' + (r.ora || '')) : '')).join('') || '<p class="empty">Accendi il megafono dentro un\'attività, o segna "Da dire" su un appunto, e lo ritrovi qui.</p>'}</section></div><div>${sec('Da portare', 'Da portare')}${sec('Da sapere', 'Da sapere')}</div></div>`;
 }
 const contatti = t => `<div class="sh"><h2>Contatti</h2>${add('Contatto', 'contatti')}</div><div class="cards">${ofT('contatti', t.id).sort((a, b) => a.nome.localeCompare(b.nome)).map(c => `<article class="card"><div class="body"><h3>${esc(c.nome)}</h3>${c.ruolo ? `<p class="kv">${esc(c.ruolo)}</p>` : ''}<div class="tags">${nz(c.telefono) ? `<a class="lk" href="tel:${esc(c.telefono.replace(/[^+\d]/g, ''))}">${ico('tel')}${esc(c.telefono)}</a>` : ''}${nz(c.email) ? `<a class="lk" href="mailto:${esc(c.email)}">${ico('mail')}${esc(c.email)}</a>` : ''}${links(c.link)}</div>${info(c.id, c.note)}</div>${editB(c.id, c.nome)}</article>`).join('') || '<p class="empty">Ancora nessun contatto.</p>'}</div>`;
 
@@ -121,7 +124,6 @@ function render() {
     h = `<div style="--trip:${esc(T.colore || COL[3])}">${top_(0, inG && t)}${inG ? `<div class="hero mini"><div class="wrap"><p>${esc(T.nome)}</p></div></div>` : `<div class="hero"><div class="wrap"><h1>${esc(T.nome)}</h1><p>${okD(T.inizio) ? fd(T.inizio) + (okD(T.fine) ? ' – ' + fd(T.fine) : '') : 'Date da decidere'}</p><div class="row"><button class="btn small ghost" data-a="edit" data-id="${t}">Modifica viaggio</button></div></div></div>`}<nav class="tabs"><div class="wrap">${[['programma', 'Programma'], ['prenotazioni', 'Prenotazioni', nb], ['dafare', 'Da fare', nf], ['contatti', 'Contatti']].map(([k, l, n]) => `<a href="#${t}--${k}" class="${(v === k || (k === 'programma' && v === 'giorno')) ? 'on' : ''}" ${(v === k || (k === 'programma' && v === 'giorno')) ? 'aria-current="page"' : ''}>${l}${n ? ` <span class="n">${n}</span>` : ''}</a>`).join('')}</div></nav><main class="wrap">${inG ? giorno(T, g) : (V[v] || programma)(T)}</main></div>`;
   }
   inR = true; $('#app').innerHTML = h; inR = false;
-  if (imp) { const c = $('[data-imp]'); if (c && document.activeElement !== c) { c.focus({ preventScroll: true }); c.setSelectionRange(c.value.length, c.value.length); } }
 }
 
 function editor(id) {
@@ -141,10 +143,10 @@ function editor(id) {
   let x = '';
   if (k === 'prenotazioni') x = `<h3>Voucher e biglietti</h3><p class="hint">${Sync.on ? 'Il file si salva sul tuo Drive e su ogni dispositivo, così lo apri anche senza rete.' : 'Il file si salva su questo dispositivo, così lo apri anche senza rete.'}</p>${DB.list('allegati', a => a.prenotazione === id).map(a => `<div class="row"><button class="lk" data-a="file" data-id="${a.id}">${ico('file')}${esc(a.nome)}</button><button class="btn small del" data-a="del" data-id="${a.id}">Togli</button></div>`).join('')}<label class="f">Aggiungi file<input type="file" id="up"></label>`;
   if (vuota || bozza) x = '';
-  $('#panel').innerHTML = `<div class="pn" role="dialog" aria-modal="true" aria-label="${F.t}"><div class="ph"><h2>${bozza ? 'Nuova attività' : F.t}</h2>${bozza ? '<div class="row"><button class="btn" data-a="scarta">Annulla</button><button class="btn main" data-a="salva">Salva</button></div>' : '<button class="btn main" data-a="close">Fatto</button>'}</div>${voci.map(f => Array.isArray(f[0]) ? `<div class="two${f[0][0] === 'ora' ? ' ot' : f.length > 2 ? ' tre' : ''}">${f.map(one).join('')}</div>` : one(f)).join('')}${x}${bozza ? '' : `<button class="btn del" data-a="del" data-id="${id}">Elimina</button>`}</div>`;
+  $('#panel').innerHTML = `<div class="pn" role="dialog" aria-modal="true" aria-label="${F.t}"><div class="ph"><h2>${bozza ? 'Nuova attività' : F.t}</h2>${bozza ? '<div class="row"><button class="btn" data-a="scarta">Annulla</button><button class="btn main" data-a="salva">Salva</button></div>' : '<button class="btn main" data-a="close">Fatto</button>'}</div>${voci.map(f => Array.isArray(f[0]) ? `<div class="two${f[0][0] === 'ora' ? ' ot' : f.length > 2 ? ' tre' : ''}">${f.map(one).join('')}</div>` : one(f)).join('')}${r.tab === 'attivita' && !vuota ? segni(r, true) : ''}${x}${bozza ? '' : `<button class="btn del" data-a="del" data-id="${id}">Elimina</button>`}</div>`;
   $('#panel .btn.main').focus({ preventScroll: true });
 }
-const close = () => { flush(); if (bozza) { const b = bozza; bozza = null; if (nz(b.titolo)) DB.set([b]); } $('#panel').innerHTML = ''; ed = null; back?.isConnected && back.focus(); back = null; };
+const close = () => { salvaImp(); flush(); if (bozza) { const b = bozza; bozza = null; if (nz(b.titolo)) DB.set([b]); } $('#panel').innerHTML = ''; ed = null; back?.isConnected && back.focus(); back = null; };
 let tt; const toast = (m, u) => { clearTimeout(tt); $('#toast').innerHTML = `<span>${esc(m)}</span>${u ? '<button data-a="undo">Annulla</button>' : ''}`; tt = setTimeout(() => $('#toast').innerHTML = '', 6000); };
 let pend = null, pt; const flush = () => { clearTimeout(pt); if (pend) { const p = pend; pend = null; DB.set([p]); } };
 const field = e => { const k = e.target.dataset?.k; if (!k || !ed) return;
@@ -158,7 +160,12 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#panel'
 $('#panel').addEventListener('click', e => { if (e.target.id === 'panel') close(); });
 
 const DO = {
-  segno(d) { salvaImp(); const r = DB.get(d.id), k = d.k2; if (k === 'costo' || k === 'pot') { imp = { id: r.id, k, v: nz(r[k]).replace(/ €$/, '') }; render(); } else DB.set([{ id: r.id, [k]: nz(r[k]) ? '' : k === 'fatto' ? '1' : 'Da dire' }]); },
+  segno(d) {
+    salvaImp(); const r = bozza?.id === d.id ? bozza : DB.get(d.id), k = d.k2;
+    if (k === 'costo' || k === 'pot') imp = { id: r.id, k, v: nz(r[k]).replace(/ €$/, '') };
+    else { const v = nz(r[k]) ? '' : k === 'fatto' ? '1' : 'Da dire'; if (r === bozza) r[k] = v; else DB.set([{ id: r.id, [k]: v }]); }
+    segniPan(); if (!imp) $(`#panel .ic.${k}`)?.focus({ preventScroll: true });
+  },
   mod(d) { mod = mod === d.id ? '' : d.id; render(); $('[data-a=mod]')?.focus({ preventScroll: true }); },
   see(d) { // scheda in sola lettura
     flush(); const r = DB.get(d.id); if (!r) return; ed = null; back ||= document.activeElement;
