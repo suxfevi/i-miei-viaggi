@@ -81,7 +81,7 @@ const SEGNI = [['fatto', 'Done', `<rect width="8" height="4" x="8" y="2" rx="1" 
 let imp = null, impT, inR = false; // importo che si sta scrivendo dentro l'icona
 // Nella giornata si tocca solo Done, le altre si vedono soltanto; dentro l'attivita' (mod) si cambiano tutte.
 const segni = (p, mod) => `<div class="ics">${SEGNI.map(([k, l, d]) => { const v = nz(p[k]), money = k === 'costo' || k === 'pot', svg = `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-  if (!mod && k !== 'fatto') return `<span class="ic ${k} ${v ? 'on' : ''}" role="img" aria-label="${l}: ${v ? money ? esc(v) : 'sì' : 'no'}" title="${l}">${svg}${!v ? '' : money ? `<b>${esc(v)}</b>` : `<em>${ico('ok')}</em>`}</span>`;
+  if (mod === 'ro' || (!mod && k !== 'fatto')) return `<span class="ic ${k} ${v ? 'on' : ''}" role="img" aria-label="${l}: ${v ? money ? esc(v) : 'sì' : 'no'}" title="${l}">${svg}${!v ? '' : money ? `<b>${esc(v)}</b>` : `<em>${ico('ok')}</em>`}</span>`;
   if (mod && imp?.id === p.id && imp.k === k) return `<span class="ic ${k} on">${svg}<input data-imp value="${esc(imp.v)}" size="5" enterkeyhint="done" aria-label="${l}, importo" placeholder="€"></span>`;
   return `<button class="ic ${k} ${v ? 'on' : ''}" data-a="segno" data-id="${p.id}" data-k2="${k}" aria-label="${l}${money && v ? ' ' + esc(v) : ''}" title="${l}" ${money ? '' : `aria-pressed="${!!v}"`}>${svg}${money && v ? `<b>${esc(v)}</b>` : ''}${!money && v ? `<em>${ico('ok')}</em>` : ''}</button>`; }).join('')}</div>`;
 const salvaImp = () => { clearTimeout(impT); if (!imp) return; const { id, k, v } = imp, x = nz(v); imp = null; const n = /^\d+([.,]\d+)?$/.test(x) ? x + ' €' : x; if (bozza?.id === id) bozza[k] = n; else if (n !== nz(DB.get(id)?.[k])) DB.set([{ id, [k]: n }]); segniPan(); };
@@ -117,7 +117,8 @@ function render() {
   inR = true; $('#app').innerHTML = h; inR = false;
 }
 
-function editor(id) {
+// Con ro la scheda e' identica ma in sola lettura.
+function editor(id, ro) {
   if (bozza?.id !== id) bozza = null;
   const r = bozza || DB.get(id); if (!r) return; ed = id; back ||= document.activeElement;
   const k = r.tab === 'attivita' && r.alternativaDi ? 'alternativa' : r.tab, F = FORM[k], t = r.viaggio, voci = r.tab === 'attivita' ? campi(r) : F.f, vuota = r.tab === 'attivita' && voci.length === 1;
@@ -134,7 +135,9 @@ function editor(id) {
   let x = '';
   if (k === 'prenotazioni') x = `<h3>Voucher e biglietti</h3><p class="hint">${Sync.on ? 'Il file si salva sul tuo Drive e su ogni dispositivo, così lo apri anche senza rete.' : 'Il file si salva su questo dispositivo, così lo apri anche senza rete.'}</p>${DB.list('allegati', a => a.prenotazione === id).map(a => `<div class="row"><button class="lk" data-a="file" data-id="${a.id}">${ico('file')}${esc(a.nome)}</button><button class="btn small del" data-a="del" data-id="${a.id}">Togli</button></div>`).join('')}<label class="f">Aggiungi file<input type="file" id="up"></label>`;
   if (vuota || bozza) x = '';
-  $('#panel').innerHTML = `<div class="pn" role="dialog" aria-modal="true" aria-label="${F.t}"><div class="ph"><h2>${bozza ? 'Nuova attività' : F.t}</h2>${bozza ? '<div class="row"><button class="btn" data-a="scarta">Annulla</button><button class="btn main" data-a="salva">Salva</button></div>' : '<button class="btn main" data-a="close">Fatto</button>'}</div>${voci.map(f => Array.isArray(f[0]) ? `<div class="two${f[0][0] === 'ora' ? ' ot' : f.length > 2 ? ' tre' : ''}">${f.map(one).join('')}</div>` : one(f)).join('')}${r.tab === 'attivita' && !vuota ? segni(r, true) : ''}${x}${bozza ? '' : `<button class="btn del" data-a="del" data-id="${id}">Elimina</button>`}</div>`;
+  $('#panel').innerHTML = `<div class="pn ${ro ? 'see ro' : ''}" role="dialog" aria-modal="true" aria-label="${F.t}"><div class="ph"><h2>${bozza ? 'Nuova attività' : F.t}</h2>${bozza ? '<div class="row"><button class="btn" data-a="scarta">Annulla</button><button class="btn main" data-a="salva">Salva</button></div>' : ro ? `<div class="row"><button class="btn" data-a="edit" data-id="${id}">Modifica</button><button class="btn main" data-a="close">Chiudi</button></div>` : `<button class="btn main" data-a="${r.tab === 'attivita' ? 'see' : 'close'}" data-id="${id}">Fatto</button>`}</div>${voci.map(f => Array.isArray(f[0]) ? `<div class="two${f[0][0] === 'ora' ? ' ot' : f.length > 2 ? ' tre' : ''}">${f.map(one).join('')}</div>` : one(f)).join('')}${r.tab === 'attivita' && !vuota ? segni(r, ro ? 'ro' : true) : ''}${x}${bozza || ro ? '' : `<button class="btn del" data-a="del" data-id="${id}">Elimina</button>`}</div>`;
+  if (ro) { ed = null; for (const c of $('#panel').querySelectorAll('[data-k]')) { c.disabled = true; c.placeholder = ''; } }
+  for (const c of $('#panel').querySelectorAll('textarea')) c.style.height = Math.min(c.scrollHeight + 3, ro ? 9999 : 360) + 'px';
   $('#panel .btn.main').focus({ preventScroll: true });
 }
 const close = () => { salvaImp(); flush(); if (bozza) { const b = bozza; bozza = null; if (nz(b.titolo)) DB.set([b]); } $('#panel').innerHTML = ''; ed = null; back?.isConnected && back.focus(); back = null; };
@@ -159,11 +162,10 @@ const DO = {
   },
   mod(d) { mod = mod === d.id ? '' : d.id; render(); $('[data-a=mod]')?.focus({ preventScroll: true }); },
   see(d) { // scheda in sola lettura
-    flush(); const r = DB.get(d.id); if (!r) return; ed = null; back ||= document.activeElement;
-    const act = r.tab === 'attivita', F = (act ? campi(r).slice(1) : FORM[r.tab].f).flatMap(f => Array.isArray(f[0]) ? f : [f]).filter(f => !['titolo', 'info', 'link', 'note'].includes(f[0]) && nz(r[f[0]]) && !(f[0] === 'valuta' && !nz(r.importo)));
-    if (act) F.push(...[['fatto', 'Done'], ['dire', 'Tell pax'], ['costo', 'Costo personale'], ['pot', 'Money pot']].filter(f => nz(r[f[0]])));
-    const val = ([k, , ty]) => ty === 'date' ? fd(r[k]) : k === 'fatto' ? 'Sì' : k === 'importo' ? r[k] + ' ' + (r.valuta || '€') : ['act', 'con'].includes(ty) ? DB.get(r[k])?.titolo || DB.get(r[k])?.nome : r[k], A = act ? alts(r.id) : [], p = act && r.alternativaDi ? DB.get(r.alternativaDi) : r, B = act ? DB.list('prenotazioni', b => b.attivita === r.id) : [], K = DB.list('allegati', x => x.prenotazione === r.id);
-    $('#panel').innerHTML = `<div class="pn see" role="dialog" aria-modal="true" aria-label="${esc(r.titolo)}"><div class="ph"><h2>${act ? tico(r.tipo).replace(/role=.*?>/, 'aria-hidden="true">') + esc(r.alternativaDi ? 'Alternativa' : tipoDi(r.tipo) || 'Attività') : 'Prenotazione'}</h2><div class="row"><button class="btn" data-a="edit" data-id="${r.id}">Modifica</button><button class="btn main" data-a="close">Chiudi</button></div></div><h3 class="tt">${esc(r.titolo || 'Senza titolo')}</h3>${act && r.alternativaDi && p?.scelta === r.id ? '<div class="tags"><span class="tag grn">In uso</span></div>' : ''}${F.length ? `<dl>${F.filter(f => f[0] !== 'valuta').map(f => `<div><dt>${f[1].replace(/ \(es\..*|, se cambia.*/, '')}</dt><dd>${esc(val(f))}</dd></div>`).join('')}</dl>` : ''}${nz(r.info || r.note) ? `<p class="info">${esc(r.info || r.note)}</p>` : ''}${nz(r.link) || K.length ? `<div class="tags">${links(r.link)}${K.map(x => `<button class="lk" data-a="file" data-id="${x.id}">${ico('file')}${esc(x.nome)}</button>`).join('')}</div>` : ''}${B.length ? `<h3>Prenotazioni</h3><div class="tags">${B.map(bpill).join('')}</div>` : ''}${A.length ? `<h3>Alternative</h3>${A.map(a => `<button class="btn" data-a="see" data-id="${a.id}">${esc(a.titolo || 'Senza titolo')} (${esc(r.scelta === a.id ? 'in uso' : a.quando || a.tipoAlternativa)})</button>`).join('')}` : ''}</div>`;
+    salvaImp(); flush(); const r = DB.get(d.id); if (!r) return; if (r.tab === 'attivita') return editor(r.id, true); ed = null; back ||= document.activeElement;
+    const F = FORM[r.tab].f.flatMap(f => Array.isArray(f[0]) ? f : [f]).filter(f => !['titolo', 'info', 'link', 'note'].includes(f[0]) && nz(r[f[0]]) && !(f[0] === 'valuta' && !nz(r.importo)));
+    const val = ([k, , ty]) => ty === 'date' ? fd(r[k]) : k === 'importo' ? r[k] + ' ' + (r.valuta || '€') : ['act', 'con'].includes(ty) ? DB.get(r[k])?.titolo || DB.get(r[k])?.nome : r[k], K = DB.list('allegati', x => x.prenotazione === r.id);
+    $('#panel').innerHTML = `<div class="pn see" role="dialog" aria-modal="true" aria-label="${esc(r.titolo)}"><div class="ph"><h2>Prenotazione</h2><div class="row"><button class="btn" data-a="edit" data-id="${r.id}">Modifica</button><button class="btn main" data-a="close">Chiudi</button></div></div><h3 class="tt">${esc(r.titolo || 'Senza titolo')}</h3>${F.length ? `<dl>${F.filter(f => f[0] !== 'valuta').map(f => `<div><dt>${f[1].replace(/ \(es\..*|, se cambia.*/, '')}</dt><dd>${esc(val(f))}</dd></div>`).join('')}</dl>` : ''}${nz(r.info || r.note) ? `<p class="info">${esc(r.info || r.note)}</p>` : ''}${nz(r.link) || K.length ? `<div class="tags">${links(r.link)}${K.map(x => `<button class="lk" data-a="file" data-id="${x.id}">${ico('file')}${esc(x.nome)}</button>`).join('')}</div>` : ''}</div>`;
     $('#panel .btn.main').focus({ preventScroll: true });
   },
   scarta() { bozza = null; close(); },
