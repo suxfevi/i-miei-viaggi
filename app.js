@@ -9,7 +9,7 @@ const STATI = ['Da prenotare', 'In attesa', 'Prenotata', 'Annullata'], cls = s =
 const COL = ['#F3866B', '#EE7FB4', '#3FC7BA', '#74B1FB', '#E8C757', '#A9D36A', '#B79CF2', '#C29674', '#F59A3C', '#7FE3F0', '#6FBF73', '#D77BE8'], COLN = ['Corallo', 'Rosa', 'Turchese', 'Azzurro', 'Giallo', 'Verde', 'Viola', 'Sabbia', 'Arancione', 'Ghiaccio', 'Bosco', 'Orchidea'];
 const SPESA = ['', 'Inclusa (WeRoad)', 'Cassa comune', 'A carico dei pax', 'Mia', 'Gratis'];
 const FORM = {
-  viaggi: { t: 'Viaggio', f: [['nome', 'Nome'], [['inizio', 'Inizio', 'date'], ['fine', 'Fine', 'date']], ['luogo', 'Luogo'], ['colore', 'Colore', 'color']] },
+  viaggi: { t: 'Viaggio', f: [['nome', 'Nome'], [['inizio', 'Inizio', 'date'], ['fine', 'Fine', 'date']], ['colore', 'Colore', 'color']] },
   giorni: { t: 'Giorno', f: [['titolo', 'Titolo'], ['data', 'Data', 'date'], ['note', 'Note del giorno', 'area']] },
   attivita: { t: 'Attività', f: [['titolo', 'Titolo'], [['ora', 'Ora', 'time'], ['transfer', 'Trasferimento (ore)']], ['info', 'Info', 'area'], ['link', 'Link (uno per riga, anche "nome | link")', 'area'], [['spesa', 'Chi paga', SPESA], ['costo', 'Costo a persona']], [['dire', 'Da dire ai pax', ['', 'Da dire', 'Detto']], ['fuso', 'Fuso (es. +1)']]] },
   alternativa: { t: 'Alternativa', f: [['titolo', 'Titolo'], ['tipoAlternativa', 'Tipo', ['Maltempo', 'A scelta']], ['quando', 'Quando si usa (es. Piove solo sabato)'], [['ora', 'Ora', 'time'], ['spesa', 'Chi paga', SPESA]], ['info', 'Info', 'area'], ['link', 'Link (uno per riga, anche "nome | link")', 'area'], ['costo', 'Costo a persona']] },
