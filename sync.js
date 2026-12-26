@@ -55,7 +55,7 @@ const Sync = {
       if (lv === rv || !l) m[k] = rv; else if (!r) m[k] = lv;
       else if (!b && !lv) m[k] = rv; // prima unione: vale il foglio
       else if (b && lv === bv) m[k] = rv; else if (b && rv === bv) m[k] = lv;
-      else { m[k] = b ? lv : rv; clash.push({ id: m.id, campo: k, tenuto: m[k], altro: b ? rv : lv, quando: new Date().toISOString() }); }
+      else { m[k] = b ? lv : rv; if (b) clash.push({ id: m.id, campo: k, tenuto: lv, altro: rv, quando: new Date().toISOString() }); } // senza base e' la prima unione di questo dispositivo: vale il foglio e non c'e' nulla da scegliere
     }
     return m;
   },
