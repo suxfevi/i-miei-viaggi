@@ -13,29 +13,30 @@ const FORM = {
   viaggi: { t: 'Viaggio', f: [['nome', 'Nome'], [['inizio', 'Inizio', 'date'], ['fine', 'Fine', 'date']], ['colore', 'Colore', 'color']] },
   giorni: { t: 'Giorno', f: [['titolo', 'Titolo'], ['data', 'Data', 'date'], ['note', 'Note del giorno', 'area']] },
   attivita: { t: 'Attività' }, alternativa: { t: 'Alternativa' },
-  prenotazioni: { t: 'Prenotazione', f: [['titolo', 'Cosa'], [['stato', 'Stato', STATI], ['persone', 'Per quante persone', 'number']], [['entro', 'Da fare entro', 'date'], ['cancella', 'Cancellazione gratis fino al', 'date']], [['importo', 'Importo totale'], ['valuta', 'Valuta']], [['pagato', 'Pagata', ['No', 'Acconto', 'Sì']], ['spesa', 'Chi paga', SPESA]], ['carta', 'Carta usata (es. Revolut X)'], ['riferimento', 'Numero di prenotazione'], ['attivita', 'Attività nel programma', 'act'], ['contatto', 'Contatto', 'con'], ['link', 'Link a mail o siti (uno per riga, anche "nome | link")', 'area'], ['note', 'Note', 'area']] },
-  contatti: { t: 'Contatto', f: [['nome', 'Nome'], ['ruolo', 'Per cosa'], ['telefono', 'Telefono', 'tel'], ['email', 'Email', 'email'], ['link', 'Link', 'area'], ['note', 'Note', 'area']] },
-  appunti: { t: 'Appunto', f: [['testo', 'Testo', 'area'], ['tipo', 'Sezione', ['Da fare', 'Da sapere', 'Da portare']], ['scadenza', 'Entro', 'date'], ['dire', 'Da dire ai pax', ['', 'Da dire', 'Detto']]] },
+  prenotazioni: { t: 'Prenotazione', f: [['titolo', 'Cosa'], [['stato', 'Stato', STATI], ['persone', 'Per quante persone', 'number']], [['entro', 'Da fare entro', 'date'], ['cancella', 'Disdetta gratis fino al', 'date']], [['importo', 'Importo'], ['valuta', 'Valuta'], ['pagato', 'Pagata', ['No', 'Acconto', 'Sì']]], [['spesa', 'Chi paga', SPESA], ['carta', 'Carta usata']], ['riferimento', 'Numero di prenotazione'], [['attivita', 'Attività', 'act'], ['contatto', 'Contatto', 'con']], ['link', 'Link a mail o siti (uno per riga, anche "nome | link")', 'area'], ['note', 'Note', 'area']] },
+  contatti: { t: 'Contatto', f: [[['nome', 'Nome'], ['ruolo', 'Per cosa']], [['telefono', 'Telefono', 'tel'], ['email', 'Email', 'email']], ['link', 'Link', 'area'], ['note', 'Note', 'area']] },
+  appunti: { t: 'Appunto', f: [['testo', 'Testo', 'area'], [['tipo', 'Sezione', ['Da fare', 'Da sapere', 'Da portare']], ['scadenza', 'Entro', 'date']], ['dire', 'Da dire ai pax', ['', 'Da dire', 'Detto']]] },
 };
 // Ogni tipo di attivita' mostra solo le sue voci.
 const TIT = ['titolo', 'Titolo'], ORA = ['ora', 'Ora', 'time'], INFO = ['info', 'Info', 'area'];
 const TIPI = {
-  Trasferimento: [TIT, ['mezzo', 'Mezzo', ['', 'Volo', 'Treno', 'Bus', 'Traghetto', 'Auto', 'Van', 'Taxi', 'A piedi']], [['da', 'Da'], ['verso', 'A']], ORA],
-  Esperienza: [TIT, ORA, INFO],
-  Pasto: [TIT, ORA, ['luogo', 'Ristorante o posto']],
-  Alloggio: [TIT, ORA, ['luogo', 'Nome e indirizzo']],
-  'Tempo libero': [TIT, ORA],
-  Altro: [TIT, ORA, INFO],
+  Trasferimento: [[ORA, TIT], [['mezzo', 'Mezzo', ['', 'Volo', 'Treno', 'Bus', 'Traghetto', 'Auto', 'Van', 'Taxi', 'A piedi']], ['da', 'Da'], ['verso', 'A']]],
+  Esperienza: [[ORA, TIT], INFO],
+  Pasto: [[ORA, TIT], ['luogo', 'Ristorante o posto']],
+  Alloggio: [[ORA, TIT], ['luogo', 'Nome e indirizzo']],
+  'Tempo libero': [[ORA, TIT]],
+  Altro: [[ORA, TIT], INFO],
 };
 // Voci non proposte: compaiono solo se contengono gia' qualcosa. Per rimetterne una basta aggiungerla al suo tipo.
 const EXTRA = [['transfer', 'Durata (ore)'], ['fuso', 'Fuso orario, se cambia (es. +1)'], ['portare', 'Cosa portare'], ['spesa', 'Chi paga', SPESA], ['costo', 'Costo a persona'], ['link', 'Link (uno per riga, anche "nome | link")', 'area'], ['dire', 'Da dire ai pax', ['', 'Da dire', 'Detto']]];
 const TUTTE = [...new Map([...Object.values(TIPI).flat().flatMap(f => Array.isArray(f[0]) ? f : [f]), ...EXTRA].map(f => [f[0], f])).values()];
-const campi = r => { const f = TIPI[r.tipo] || [], ha = new Set(f.flatMap(x => Array.isArray(x[0]) ? x.map(y => y[0]) : [x[0]])); // una voce gia' scritta resta visibile anche cambiando tipo
-  return [['tipo', 'Che tipo di attività è?', 'tipo'], ...f.slice(0, 1), ...(r.alternativaDi && f.length ? [['tipoAlternativa', 'Quando vale', ['Maltempo', 'A scelta']], ['quando', 'In che caso si usa (es. Piove solo sabato)']] : []), ...f.slice(1), ...TUTTE.filter(x => !ha.has(x[0]) && nz(r[x[0]]))]; };
+const campi = r => { const f = TIPI[r.tipo] || (nz(r.titolo) ? [[ORA, TIT]] : []), ha = new Set(f.flatMap(x => Array.isArray(x[0]) ? x.map(y => y[0]) : [x[0]])); // una voce gia' scritta resta visibile anche cambiando tipo
+  return [['tipo', 'Che tipo di attività è?', 'tipo'], ...f.slice(0, 1), ...(r.alternativaDi && f.length ? [[['tipoAlternativa', 'Quando vale', ['Maltempo', 'A scelta']], ['quando', 'In che caso']]] : []), ...f.slice(1), ...TUTTE.filter(x => !ha.has(x[0]) && nz(r[x[0]]))]; };
 const DOVE = { Esperienza: 'Ritrovo', Pasto: 'Dove', Alloggio: 'Dove' };
 const dett = a => [[a.mezzo, [a.da && 'da ' + a.da, a.verso && 'a ' + a.verso].filter(Boolean).join(' ')].filter(Boolean).join(' '), a.luogo && (DOVE[a.tipo] || 'Dove') + ': ' + a.luogo, a.portare && 'Da portare: ' + a.portare].filter(Boolean).map(x => `<p class="kv">${esc(x[0].toUpperCase() + x.slice(1))}</p>`).join('');
 // Nel cestino compare solo cio' che e' stato eliminato da se': il resto torna insieme al viaggio, al giorno o all'attivita'.
 const cestino = () => { const via = id => id && DB.get(id)?.eliminato === '1'; return [...DB.rec.values()].filter(r => r.eliminato === '1' && r.cancellato !== '-' && (r.cancellato ? r.cancellato.endsWith('|' + r.id) : true) && !via(r.viaggio) && !(r.tab === 'attivita' && via(r.giorno)) && !via(r.alternativaDi) && !via(r.prenotazione)).sort((a, b) => (b.cancellato || '').localeCompare(a.cancellato || '')); };
+let bozza = null; // attivita' nuova: entra nel programma solo quando ha un titolo
 let nuova = null, ed = null, open = new Set(), back = null;
 const route = () => { const [t = '', v = 'programma', g = ''] = location.hash.slice(1).split('--'); return { t: DB.get(t)?.tab === 'viaggi' && DB.get(t).eliminato !== '1' ? t : '', v, g }; };
 const ofT = (tab, t) => DB.list(tab, r => r.viaggio === t);
@@ -111,7 +112,8 @@ function render() {
 }
 
 function editor(id) {
-  const r = DB.get(id); if (!r) return; ed = id; back ||= document.activeElement;
+  if (bozza?.id !== id) bozza = null;
+  const r = bozza || DB.get(id); if (!r) return; ed = id; back ||= document.activeElement;
   const k = r.tab === 'attivita' && r.alternativaDi ? 'alternativa' : r.tab, F = FORM[k], t = r.viaggio, voci = r.tab === 'attivita' ? campi(r) : F.f, vuota = r.tab === 'attivita' && voci.length === 1;
   const one = ([key, l, ty]) => { const v = r[key] || ''; let c;
     if (Array.isArray(ty)) c = `<select data-k="${key}">${[...new Set([...ty, v])].map(o => `<option value="${esc(o)}" ${o === v ? 'selected' : ''}>${esc(o || '–')}</option>`).join('')}</select>`;
@@ -126,14 +128,17 @@ function editor(id) {
   if (k === 'attivita') x = `<button class="btn" data-a="done" data-id="${id}">${r.fatto === '1' ? 'Segna come non fatta' : 'Segna come fatta'}</button><h3>Alternative</h3>${alts(id).map(a => `<button class="btn" style="white-space:normal;padding-block:8px" data-a="edit" data-id="${a.id}">${esc(a.titolo || 'Senza titolo')} (${esc(a.quando || a.tipoAlternativa)})</button>`).join('')}<div class="row">${add('Per il maltempo', 'attivita', { alternativaDi: id, giorno: r.giorno, tipo: r.tipo, tipoAlternativa: 'Maltempo', quando: 'Se piove' })}${add('A scelta', 'attivita', { alternativaDi: id, giorno: r.giorno, tipo: r.tipo, tipoAlternativa: 'A scelta' })}</div>`;
   if (r.tab === 'attivita') x += `<h3>Prenotazioni</h3><div class="tags">${DB.list('prenotazioni', b => b.attivita === id).map(bpill).join('')}</div><div class="row">${add('Prenotazione', 'prenotazioni', { attivita: id, titolo: r.titolo, spesa: r.spesa })}</div>`;
   if (k === 'prenotazioni') x = `<h3>Voucher e biglietti</h3><p class="hint">${Sync.on ? 'Il file si salva sul tuo Drive e su ogni dispositivo, così lo apri anche senza rete.' : 'Il file si salva su questo dispositivo, così lo apri anche senza rete.'}</p>${DB.list('allegati', a => a.prenotazione === id).map(a => `<div class="row"><button class="lk" data-a="file" data-id="${a.id}">${ico('file')}${esc(a.nome)}</button><button class="btn small del" data-a="del" data-id="${a.id}">Togli</button></div>`).join('')}<label class="f">Aggiungi file<input type="file" id="up"></label>`;
-  if (vuota) x = '';
-  $('#panel').innerHTML = `<div class="pn" role="dialog" aria-modal="true" aria-label="${F.t}"><div class="ph"><h2>${F.t}</h2><button class="btn main" data-a="close">Fatto</button></div>${voci.map(f => Array.isArray(f[0]) ? `<div class="two">${f.map(one).join('')}</div>` : one(f)).join('')}${x}<button class="btn del" data-a="del" data-id="${id}">Elimina</button></div>`;
+  if (vuota || bozza) x = '';
+  $('#panel').innerHTML = `<div class="pn" role="dialog" aria-modal="true" aria-label="${F.t}"><div class="ph"><h2>${bozza ? 'Nuova attività' : F.t}</h2>${bozza ? '<div class="row"><button class="btn" data-a="scarta">Annulla</button><button class="btn main" data-a="salva">Salva</button></div>' : '<button class="btn main" data-a="close">Fatto</button>'}</div>${voci.map(f => Array.isArray(f[0]) ? `<div class="two${f[0][0] === 'ora' ? ' ot' : f.length > 2 ? ' tre' : ''}">${f.map(one).join('')}</div>` : one(f)).join('')}${x}${bozza ? '' : `<button class="btn del" data-a="del" data-id="${id}">Elimina</button>`}</div>`;
   $('#panel .btn.main').focus({ preventScroll: true });
 }
-const close = () => { flush(); $('#panel').innerHTML = ''; ed = null; back?.isConnected && back.focus(); back = null; };
+const close = () => { flush(); if (bozza) { const b = bozza; bozza = null; if (nz(b.titolo)) DB.set([b]); } $('#panel').innerHTML = ''; ed = null; back?.isConnected && back.focus(); back = null; };
 let tt; const toast = (m, u) => { clearTimeout(tt); $('#toast').innerHTML = `<span>${esc(m)}</span>${u ? '<button data-a="undo">Annulla</button>' : ''}`; tt = setTimeout(() => $('#toast').innerHTML = '', 6000); };
 let pend = null, pt; const flush = () => { clearTimeout(pt); if (pend) { const p = pend; pend = null; DB.set([p]); } };
-const field = e => { const k = e.target.dataset?.k; if (!k || !ed) return; if (pend && pend.id !== ed) flush(); pend = { ...(pend || {}), id: ed, [k]: e.target.value }; clearTimeout(pt); if (k === 'tipo' && e.target.name === 'tipo') { flush(); editor(ed); $('#panel .ti :checked')?.focus(); return; } pt = setTimeout(flush, e.type === 'change' ? 0 : 500); };
+const field = e => { const k = e.target.dataset?.k; if (!k || !ed) return;
+  if (bozza) { bozza[k] = e.target.value; if (k === 'titolo' && nz(bozza.titolo)) $('#manca')?.remove(); if (k === 'tipo') { editor(ed); $('#panel .ti :checked')?.focus(); } return; }
+  if (k === 'titolo' && !nz(e.target.value) && DB.get(ed).tab === 'attivita') { if (pend) delete pend.titolo; return; } // il titolo non si puo' svuotare
+  if (pend && pend.id !== ed) flush(); pend = { ...(pend || {}), id: ed, [k]: e.target.value }; clearTimeout(pt); if (k === 'tipo' && e.target.name === 'tipo') { flush(); editor(ed); $('#panel .ti :checked')?.focus(); return; } pt = setTimeout(flush, e.type === 'change' ? 0 : 500); };
 document.addEventListener('input', field);
 document.addEventListener('change', async e => { field(e);
   if (e.target.id === 'up' && e.target.files[0]) { const f = e.target.files[0], id = DB.uid(), b = DB.get(ed); await DB.putBlob(id, f); DB.set([{ id, tab: 'allegati', viaggio: b.viaggio, prenotazione: ed, nome: f.name, mime: f.type }]); editor(ed); } });
@@ -141,10 +146,12 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#panel'
 $('#panel').addEventListener('click', e => { if (e.target.id === 'panel') close(); });
 
 const DO = {
+  scarta() { bozza = null; close(); },
+  salva() { if (nz(bozza?.titolo)) return close(); $('#manca')?.remove(); const c = $('#panel [data-k=titolo]'); (c?.closest('.f') || $('#panel .ti')).insertAdjacentHTML('afterend', `<p id="manca" class="warn" role="alert">${c ? 'Scrivi un titolo per salvare.' : 'Scegli il tipo e scrivi un titolo per salvare.'}</p>`); c?.focus(); },
   edit(d) { flush(); editor(d.id); },
   close,
   open(d) { open.has(d.id) ? open.delete(d.id) : open.add(d.id); render(); },
-  add(d) { flush(); const x = JSON.parse(d.x), id = DB.uid(), t = route().t, r = { id, tab: d.tab, viaggio: t, ...x }; if (d.tab === 'viaggi') Object.assign(r, { viaggio: undefined, colore: COL[DB.list('viaggi').length % COL.length] }); if (d.tab === 'prenotazioni') Object.assign(r, { stato: STATI[0], valuta: '€', pagato: 'No' }); if (d.tab === 'giorni') { const l = ofT('giorni', t).map(g => g.data).filter(okD).sort().pop(); if (l) { const n = D(l); n.setDate(n.getDate() + 1); r.data = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; } else r.data = DB.get(t).inizio; } if (['attivita', 'appunti'].includes(d.tab)) r.ordine = Date.now(); delete r[r.viaggio === undefined ? 'viaggio' : '']; DB.set([r]); editor(id); $('#panel [data-k]')?.focus(); },
+  add(d) { flush(); const x = JSON.parse(d.x), id = DB.uid(), t = route().t, r = { id, tab: d.tab, viaggio: t, ...x }; if (d.tab === 'viaggi') Object.assign(r, { viaggio: undefined, colore: COL[DB.list('viaggi').length % COL.length] }); if (d.tab === 'prenotazioni') Object.assign(r, { stato: STATI[0], valuta: '€', pagato: 'No' }); if (d.tab === 'giorni') { const l = ofT('giorni', t).map(g => g.data).filter(okD).sort().pop(); if (l) { const n = D(l); n.setDate(n.getDate() + 1); r.data = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; } else r.data = DB.get(t).inizio; } if (['attivita', 'appunti'].includes(d.tab)) r.ordine = Date.now(); if (d.tab === 'attivita') { bozza = r; editor(id); $('#panel [data-k]')?.focus(); return; } delete r[r.viaggio === undefined ? 'viaggio' : '']; DB.set([r]); editor(id); $('#panel [data-k]')?.focus(); },
   del(d, el) { flush(); if (DB.get(d.id).tab === 'viaggi' && !d.ok) { el.outerHTML = `<div class="ask" role="alertdialog" aria-label="Conferma eliminazione"><b>Eliminare "${esc(DB.get(d.id).nome || 'questo viaggio')}"?</b><p>Spariscono anche il programma, le prenotazioni, le cose da fare e i contatti.</p><div class="row"><button class="btn" data-a="edit" data-id="${d.id}">No, tienilo</button><button class="btn no" data-a="del" data-id="${d.id}" data-ok="1">Sì, elimina</button></div></div>`; const k = $('.ask'); k.scrollIntoView({ block: 'nearest' }); k.querySelector('.btn').focus(); return; } const r = DB.get(d.id), kids = [...DB.rec.values()].filter(x => x.eliminato !== '1' && (r.tab === 'viaggi' ? x.viaggio === r.id : r.tab === 'giorni' ? x.giorno === r.id : r.tab === 'attivita' ? x.alternativaDi === r.id : x.prenotazione === r.id)); const via = new Date().toISOString() + '|' + r.id; DB.set([r, ...kids].map(x => ({ id: x.id, eliminato: '1', cancellato: via }))); r.tab === 'allegati' ? editor(ed) : close(); if (r.tab === 'viaggi') location.hash = ''; toast('Eliminato', true); },
   undo() { flush(); if (DB.undo()) toast('Modifica annullata'); if (ed) DB.get(ed)?.eliminato === '1' ? close() : editor(ed); },
   use(d) { DB.set([{ id: d.id, scelta: d.alt }]); toast(d.alt ? 'Alternativa in uso' : 'Attività prevista di nuovo in uso', true); },
