@@ -20,7 +20,7 @@ const FORM = {
 // Ogni tipo di attivita' mostra solo le sue voci.
 const TIT = ['titolo', 'Titolo'], ORA = ['ora', 'Ora', 'time'], INFO = ['info', 'Info', 'area'];
 const TIPI = {
-  Trasferimento: [[ORA, TIT], [['mezzo', 'Mezzo', ['', 'Volo', 'Treno', 'Bus', 'Traghetto', 'Auto', 'Van', 'Taxi', 'A piedi']], ['da', 'Da'], ['verso', 'A']]],
+  Trasferimento: [[ORA, TIT], [['mezzo', 'Mezzo', ['', 'Volo', 'Treno', 'Bus', 'Traghetto', 'Auto', 'Van', 'Taxi', 'A piedi']], ['transfer', 'Durata (ore)', 'ore']], [['da', 'Da'], ['verso', 'A']]],
   Esperienza: [[ORA, TIT], INFO],
   Pasto: [[ORA, TIT], ['luogo', 'Ristorante o posto']],
   Alloggio: [[ORA, TIT], ['luogo', 'Nome e indirizzo']],
@@ -28,7 +28,7 @@ const TIPI = {
   Altro: [[ORA, TIT], INFO],
 };
 // Voci non proposte: compaiono solo se contengono gia' qualcosa. Per rimetterne una basta aggiungerla al suo tipo.
-const EXTRA = [['transfer', 'Durata (ore)'], ['fuso', 'Fuso orario, se cambia (es. +1)'], ['portare', 'Cosa portare'], ['spesa', 'Chi paga', SPESA], ['costo', 'Costo a persona'], ['link', 'Link (uno per riga, anche "nome | link")', 'area'], ['dire', 'Da dire ai pax', ['', 'Da dire', 'Detto']]];
+const EXTRA = [['fuso', 'Fuso orario, se cambia (es. +1)'], ['portare', 'Cosa portare'], ['spesa', 'Chi paga', SPESA], ['costo', 'Costo a persona'], ['link', 'Link (uno per riga, anche "nome | link")', 'area'], ['dire', 'Da dire ai pax', ['', 'Da dire', 'Detto']]];
 const TUTTE = [...new Map([...Object.values(TIPI).flat().flatMap(f => Array.isArray(f[0]) ? f : [f]), ...EXTRA].map(f => [f[0], f])).values()];
 const campi = r => { const f = TIPI[r.tipo] || (nz(r.titolo) ? [[ORA, TIT]] : []), ha = new Set(f.flatMap(x => Array.isArray(x[0]) ? x.map(y => y[0]) : [x[0]])); // una voce gia' scritta resta visibile anche cambiando tipo
   return [['tipo', 'Che tipo di attività è?', 'tipo'], ...f.slice(0, 1), ...(r.alternativaDi && f.length ? [[['tipoAlternativa', 'Quando vale', ['Maltempo', 'A scelta']], ['quando', 'In che caso']]] : []), ...f.slice(1), ...TUTTE.filter(x => !ha.has(x[0]) && nz(r[x[0]]))]; };
@@ -124,11 +124,10 @@ function editor(id) {
     else if (ty === 'tipo') return `<fieldset class="f ti"><legend>${l}</legend><div>${Object.keys(TIPI).map(n => `<label><input type="radio" name="tipo" data-k="tipo" value="${n}" ${n === v ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div></fieldset>`;
     else if (ty === 'act') c = `<select data-k="${key}"><option value="">–</option>${ofT('attivita', t).sort((a, b) => (DB.get(a.giorno)?.data || '').localeCompare(DB.get(b.giorno)?.data || '') || ord(a, b)).map(a => `<option value="${a.id}" ${a.id === v ? 'selected' : ''}>${esc(fd(DB.get(a.giorno)?.data, { weekday: 'short', day: 'numeric' }) + ' ' + a.ora + ' ' + a.titolo + (a.alternativaDi ? ' (alternativa)' : ''))}</option>`).join('')}</select>`;
     else if (ty === 'con') c = `<select data-k="${key}"><option value="">–</option>${ofT('contatti', t).map(a => `<option value="${a.id}" ${a.id === v ? 'selected' : ''}>${esc(a.nome)}</option>`).join('')}</select>`;
+    else if (ty === 'ore') c = `<input data-k="${key}" inputmode="decimal" placeholder="es. 1,5" value="${esc(v)}">`;
     else c = `<input data-k="${key}" type="${ty || 'text'}" ${ty === 'number' ? 'min="0"' : ''} value="${esc(v)}">`;
     return `<label class="f">${l}${c}</label>`; };
   let x = '';
-  if (k === 'attivita') x = `<h3>Alternative</h3>${alts(id).map(a => `<button class="btn" style="white-space:normal;padding-block:8px" data-a="edit" data-id="${a.id}">${esc(a.titolo || 'Senza titolo')} (${esc(a.quando || a.tipoAlternativa)})</button>`).join('')}<div class="row">${add('Per il maltempo', 'attivita', { alternativaDi: id, giorno: r.giorno, tipo: r.tipo, tipoAlternativa: 'Maltempo', quando: 'Se piove' })}${add('A scelta', 'attivita', { alternativaDi: id, giorno: r.giorno, tipo: r.tipo, tipoAlternativa: 'A scelta' })}</div>`;
-  if (r.tab === 'attivita') x += `<h3>Prenotazioni</h3><div class="tags">${DB.list('prenotazioni', b => b.attivita === id).map(bpill).join('')}</div><div class="row">${add('Prenotazione', 'prenotazioni', { attivita: id, titolo: r.titolo, spesa: r.spesa })}</div>`;
   if (k === 'prenotazioni') x = `<h3>Voucher e biglietti</h3><p class="hint">${Sync.on ? 'Il file si salva sul tuo Drive e su ogni dispositivo, così lo apri anche senza rete.' : 'Il file si salva su questo dispositivo, così lo apri anche senza rete.'}</p>${DB.list('allegati', a => a.prenotazione === id).map(a => `<div class="row"><button class="lk" data-a="file" data-id="${a.id}">${ico('file')}${esc(a.nome)}</button><button class="btn small del" data-a="del" data-id="${a.id}">Togli</button></div>`).join('')}<label class="f">Aggiungi file<input type="file" id="up"></label>`;
   if (vuota || bozza) x = '';
   $('#panel').innerHTML = `<div class="pn" role="dialog" aria-modal="true" aria-label="${F.t}"><div class="ph"><h2>${bozza ? 'Nuova attività' : F.t}</h2>${bozza ? '<div class="row"><button class="btn" data-a="scarta">Annulla</button><button class="btn main" data-a="salva">Salva</button></div>' : '<button class="btn main" data-a="close">Fatto</button>'}</div>${voci.map(f => Array.isArray(f[0]) ? `<div class="two${f[0][0] === 'ora' ? ' ot' : f.length > 2 ? ' tre' : ''}">${f.map(one).join('')}</div>` : one(f)).join('')}${x}${bozza ? '' : `<button class="btn del" data-a="del" data-id="${id}">Elimina</button>`}</div>`;
