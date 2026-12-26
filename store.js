@@ -5,7 +5,7 @@ const TABS = {
   attivita: ['viaggio', 'giorno', 'ora', 'fuso', 'titolo', 'info', 'link', 'transfer', 'spesa', 'costo', 'dire', 'fatto', 'alternativaDi', 'tipoAlternativa', 'quando', 'scelta', 'ordine', 'tipo', 'mezzo', 'da', 'verso', 'luogo', 'portare', 'pot'],
   prenotazioni: ['viaggio', 'attivita', 'titolo', 'stato', 'persone', 'entro', 'cancella', 'importo', 'valuta', 'pagato', 'spesa', 'carta', 'riferimento', 'contatto', 'link', 'note'],
   contatti: ['viaggio', 'nome', 'ruolo', 'telefono', 'email', 'link', 'note'],
-  appunti: ['viaggio', 'tipo', 'testo', 'scadenza', 'dire', 'fatto', 'ordine'],
+  appunti: ['viaggio', 'tipo', 'testo', 'scadenza', 'dire', 'fatto', 'ordine', 'titolo'],
   allegati: ['viaggio', 'prenotazione', 'nome', 'mime', 'driveId'],
 };
 for (const t in TABS) TABS[t] = ['id', ...TABS[t], 'eliminato', 'cancellato']; // cancellato: quando|cosa e' stato eliminato, per il cestino
