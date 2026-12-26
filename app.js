@@ -86,7 +86,7 @@ function giorno(t, id) {
   const G = giorniDi(t.id), i = G.findIndex(g => g.id === id), g = G[i]; if (!g) return programma(t);
   const go = (x, l) => x ? `<a class="btn small" href="#${t.id}--giorno--${x.id}">${l}</a>` : '<span></span>', A = ofT('attivita', t.id).filter(a => !a.alternativaDi && a.giorno === id);
   const M = mod === id;
-  return `<nav class="gn" aria-label="Altri giorni">${go(G[i - 1], '‹ Giorno ' + i)}${go(G[i + 1], 'Giorno ' + (i + 2) + ' ›')}</nav><section class="day"><div class="dh"><div><p>Giorno ${i + 1}${okD(g.data) ? ', ' + fd(g.data, { weekday: 'long', day: 'numeric', month: 'long' }) : ''}</p><h2>${esc(g.titolo || 'Senza titolo')}</h2></div>${M ? editB(g.id, 'giorno') : ''}<button class="btn small ${M ? 'main' : ''}" data-a="mod" data-id="${g.id}">${M ? 'Fatto' : 'Modifica'}</button></div>${nz(g.note) ? `<div class="dn">${info(g.id, g.note)}</div>` : ''}${A.sort((a, b) => ord({ ...a, ora: eff(a).ora || a.ora }, { ...b, ora: eff(b).ora || b.ora })).map(actHTML).join('') || '<p class="empty">Ancora nessuna attività.</p>'}${M ? `<div class="row" style="padding-top:12px">${add('Attività', 'attivita', { giorno: g.id })}</div>` : ''}</section>`;
+  return `<nav class="gn" aria-label="Altri giorni">${go(G[i - 1], '‹ Giorno ' + i)}${go(G[i + 1], 'Giorno ' + (i + 2) + ' ›')}</nav>${M ? `<div class="mb" role="status">${ico('edit')}<b>Stai modificando</b><button class="btn small" data-a="mod" data-id="${g.id}">Fatto</button></div>` : ''}<section class="day ${M ? 'mod' : ''}"><div class="dh"><div><p>Giorno ${i + 1}${okD(g.data) ? ', ' + fd(g.data, { weekday: 'long', day: 'numeric', month: 'long' }) : ''}</p><h2>${esc(g.titolo || 'Senza titolo')}</h2></div>${M ? editB(g.id, 'giorno') : ''}${M ? '' : `<button class="btn small" data-a="mod" data-id="${g.id}">Modifica</button>`}</div>${nz(g.note) ? `<div class="dn">${info(g.id, g.note)}</div>` : ''}${A.sort((a, b) => ord({ ...a, ora: eff(a).ora || a.ora }, { ...b, ora: eff(b).ora || b.ora })).map(actHTML).join('') || '<p class="empty">Ancora nessuna attività.</p>'}${M ? `<div class="row" style="padding-top:12px">${add('Attività', 'attivita', { giorno: g.id })}</div>` : ''}</section>`;
 }
 function prenotazioni(t) {
   const all = ofT('prenotazioni', t.id), O = b => STATI.indexOf(b.stato || STATI[0]), so = (a, b) => O(a) - O(b) || (a.entro || '9').localeCompare(b.entro || '9'), on = all.filter(active).sort(so), off = all.filter(b => !active(b)).sort(so), sum = {};
@@ -147,7 +147,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#panel'
 $('#panel').addEventListener('click', e => { if (e.target.id === 'panel') close(); });
 
 const DO = {
-  mod(d) { mod = mod === d.id ? '' : d.id; render(); $('.dh [data-a=mod]')?.focus({ preventScroll: true }); },
+  mod(d) { mod = mod === d.id ? '' : d.id; render(); $('[data-a=mod]')?.focus({ preventScroll: true }); },
   see(d) { // scheda in sola lettura
     flush(); const r = DB.get(d.id); if (!r) return; ed = null; back ||= document.activeElement;
     const act = r.tab === 'attivita', F = (act ? campi(r).slice(1) : FORM[r.tab].f).flatMap(f => Array.isArray(f[0]) ? f : [f]).filter(f => !['titolo', 'info', 'link', 'note'].includes(f[0]) && nz(r[f[0]]) && !(f[0] === 'valuta' && !nz(r.importo)));
