@@ -18,16 +18,18 @@ const FORM = {
   appunti: { t: 'Appunto', f: [['testo', 'Testo', 'area'], ['tipo', 'Sezione', ['Da fare', 'Da sapere', 'Da portare']], ['scadenza', 'Entro', 'date'], ['dire', 'Da dire ai pax', ['', 'Da dire', 'Detto']]] },
 };
 // Ogni tipo di attivita' mostra solo le sue voci.
-const LINK = ['link', 'Link (uno per riga, anche "nome | link")', 'area'], PAGA = [['spesa', 'Chi paga', SPESA], ['costo', 'Costo a persona']], DIRE = ['dire', 'Da dire ai pax', ['', 'Da dire', 'Detto']], ORE = [['ora', 'Ora', 'time'], ['transfer', 'Durata (ore)']];
+const TIT = ['titolo', 'Titolo'], ORA = ['ora', 'Ora', 'time'], INFO = ['info', 'Info', 'area'];
 const TIPI = {
-  Trasferimento: [['titolo', 'Titolo'], ['mezzo', 'Mezzo', ['', 'Volo', 'Treno', 'Bus', 'Traghetto', 'Auto', 'Van', 'Taxi', 'A piedi']], [['da', 'Da'], ['verso', 'A']], ORE, ['fuso', 'Fuso orario, se cambia (es. +1)'], PAGA, ['info', 'Info', 'area'], LINK, DIRE],
-  Esperienza: [['titolo', 'Titolo'], ORE, ['luogo', 'Punto di ritrovo'], ['portare', 'Cosa portare'], PAGA, ['info', 'Info', 'area'], LINK, DIRE],
-  Pasto: [['titolo', 'Titolo'], ['ora', 'Ora', 'time'], ['luogo', 'Ristorante o posto'], PAGA, ['info', 'Info', 'area'], LINK, DIRE],
-  Alloggio: [['titolo', 'Titolo'], ['ora', 'Ora', 'time'], ['luogo', 'Nome e indirizzo'], ['info', 'Info', 'area'], LINK, DIRE],
-  'Tempo libero': [['titolo', 'Titolo'], ORE, ['info', 'Info e idee', 'area'], LINK],
-  Altro: [['titolo', 'Titolo'], ['ora', 'Ora', 'time'], PAGA, ['info', 'Info', 'area'], LINK, DIRE],
+  Trasferimento: [TIT, ['mezzo', 'Mezzo', ['', 'Volo', 'Treno', 'Bus', 'Traghetto', 'Auto', 'Van', 'Taxi', 'A piedi']], [['da', 'Da'], ['verso', 'A']], ORA],
+  Esperienza: [TIT, ORA, INFO],
+  Pasto: [TIT, ORA, ['luogo', 'Ristorante o posto']],
+  Alloggio: [TIT, ORA, ['luogo', 'Nome e indirizzo']],
+  'Tempo libero': [TIT, ORA],
+  Altro: [TIT, ORA, INFO],
 };
-const TUTTE = [...new Map(Object.values(TIPI).flat().flatMap(f => Array.isArray(f[0]) ? f : [f]).map(f => [f[0], f])).values()];
+// Voci non proposte: compaiono solo se contengono gia' qualcosa. Per rimetterne una basta aggiungerla al suo tipo.
+const EXTRA = [['transfer', 'Durata (ore)'], ['fuso', 'Fuso orario, se cambia (es. +1)'], ['portare', 'Cosa portare'], ['spesa', 'Chi paga', SPESA], ['costo', 'Costo a persona'], ['link', 'Link (uno per riga, anche "nome | link")', 'area'], ['dire', 'Da dire ai pax', ['', 'Da dire', 'Detto']]];
+const TUTTE = [...new Map([...Object.values(TIPI).flat().flatMap(f => Array.isArray(f[0]) ? f : [f]), ...EXTRA].map(f => [f[0], f])).values()];
 const campi = r => { const f = TIPI[r.tipo] || [], ha = new Set(f.flatMap(x => Array.isArray(x[0]) ? x.map(y => y[0]) : [x[0]])); // una voce gia' scritta resta visibile anche cambiando tipo
   return [['tipo', 'Che tipo di attività è?', 'tipo'], ...f.slice(0, 1), ...(r.alternativaDi && f.length ? [['tipoAlternativa', 'Quando vale', ['Maltempo', 'A scelta']], ['quando', 'In che caso si usa (es. Piove solo sabato)']] : []), ...f.slice(1), ...TUTTE.filter(x => !ha.has(x[0]) && nz(r[x[0]]))]; };
 const DOVE = { Esperienza: 'Ritrovo', Pasto: 'Dove', Alloggio: 'Dove' };
