@@ -106,10 +106,12 @@ function programma(t) {
 const giorniDi = t => ofT('giorni', t).sort((a, b) => (a.data || '9').localeCompare(b.data || '9'));
 // Barra in alto della giornata: giorno prima, nome del viaggio, giorno dopo.
 const barra = (t, id) => { const G = giorniDi(t.id), i = G.findIndex(g => g.id === id), go = (n, l, s) => G[n] ? `<a href="#${t.id}--giorno--${G[n].id}" aria-label="${l}: giorno ${n + 1}" title="Giorno ${n + 1}">${s(n + 1)}</a>` : '<span></span>'; return `<nav class="wrap gn" aria-label="Giorni">${go(i - 1, 'Giorno prima', n => '<b>‹</b>Giorno ' + n)}<p>${esc(t.nome)}</p>${go(i + 1, 'Giorno dopo', n => 'Giorno ' + n + '<b>›</b>')}</nav>`; };
+// Chi non ha un'ora resta dove e' stato inserito: dopo l'attivita' che lo precede, non in fondo.
+const inOrdine = A => { let h = '00'; const T = new Map([...A].sort((a, b) => num(a.ordine) - num(b.ordine)).map(a => { const o = eff(a).ora || a.ora; if (o) h = o; return [a.id, h]; })); return [...A].sort((a, b) => T.get(a.id).localeCompare(T.get(b.id)) || num(a.ordine) - num(b.ordine)); };
 function giorno(t, id) {
   const G = giorniDi(t.id), i = G.findIndex(g => g.id === id), g = G[i]; if (!g) return programma(t);
   const A = ofT('attivita', t.id).filter(a => !a.alternativaDi && a.giorno === id);
-  return `<section class="day"><div class="dh"><div><p>Giorno ${i + 1}${okD(g.data) ? ', ' + fd(g.data, { weekday: 'long', day: 'numeric', month: 'long' }) : ''}</p><h2>${esc(g.titolo || 'Senza titolo')}</h2></div></div>${A.sort((a, b) => ord({ ...a, ora: eff(a).ora || a.ora }, { ...b, ora: eff(b).ora || b.ora })).map(actHTML).join('') || '<p class="empty">Ancora nessuna attività.</p>'}<div class="row" style="padding-top:12px">${add('Attività', 'attivita', { giorno: g.id })}</div></section>`;
+  return `<section class="day"><div class="dh"><div><p>Giorno ${i + 1}${okD(g.data) ? ', ' + fd(g.data, { weekday: 'long', day: 'numeric', month: 'long' }) : ''}</p><h2>${esc(g.titolo || 'Senza titolo')}</h2></div></div>${inOrdine(A).map(actHTML).join('') || '<p class="empty">Ancora nessuna attività.</p>'}<div class="row" style="padding-top:12px">${add('Attività', 'attivita', { giorno: g.id })}</div></section>`;
 }
 
 // Info generali del viaggio: valgono per tutti i giorni. Sul foglio sono gli appunti "Da sapere" e "Da portare".
