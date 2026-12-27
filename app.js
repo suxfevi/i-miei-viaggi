@@ -18,29 +18,32 @@ const FORM = {
   appunti: { t: 'Info', f: [['titolo', 'Titolo'], ['testo', 'Testo', 'area']] },
 };
 // Ogni tipo di attivita' mostra solo le sue voci.
-const TIT = ['titolo', 'Titolo'], ORA = ['ora', 'Ora', 'time'], INFO = ['info', 'Note', 'area'];
+const TIT = ['titolo', 'Titolo'], ORA = ['ora', 'Ora', 'time'], INFO = ['info', 'Note', 'area'], ORE = [ORA, ['fine', 'Fine (facoltativa)', 'time']];
 const TIPI = {
   Trasferimento: [[ORA, TIT], [['mezzo', 'Mezzo', ['', 'Volo', 'Treno', 'Bus', 'Traghetto', 'Auto', 'Van', 'Taxi', 'A piedi']], ['transfer', 'Durata (ore)', 'ore']], [['da', 'Da'], ['verso', 'A']], INFO],
-  Alloggio: [[ORA, TIT], ['luogo', 'Nome e indirizzo'], INFO],
-  Ristorante: [[ORA, TIT], ['luogo', 'Nome e indirizzo'], INFO],
-  'Attività': [[ORA, TIT], INFO],
+  Alloggio: [TIT, ORE, ['luogo', 'Nome e indirizzo'], INFO],
+  Ristorante: [TIT, ORE, ['luogo', 'Nome e indirizzo'], INFO],
+  'Attività': [TIT, ORE, INFO],
+  Promemoria: [[ORA, TIT], INFO],
+  Info: [TIT, INFO], // solo nella pagina Info del viaggio
 };
 // Nomi usati prima: valgono ancora per le attivita' gia' scritte.
 const tipoDi = t => ({ Pasto: 'Ristorante', Esperienza: 'Attività', 'Tempo libero': 'Attività', Altro: 'Attività' })[t] || t || '';
 // Voci non proposte: compaiono solo se contengono gia' qualcosa. Per rimetterne una basta aggiungerla al suo tipo.
 const EXTRA = [['fuso', 'Fuso orario, se cambia (es. +1)'], ['portare', 'Cosa portare'], ['spesa', 'Chi paga', SPESA], ['link', 'Link (uno per riga, anche "nome | link")', 'area']];
 // Un'icona per tipo (disegni Lucide, licenza ISC).
-const TICO = { 'Trasferimento': `<path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15" /> <circle cx="18" cy="19" r="3" /> <circle cx="6" cy="5" r="3" />`, 'Alloggio': `<path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8" /> <path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4" /> <path d="M12 4v6" /> <path d="M2 18h20" />`, 'Ristorante': `<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /> <path d="M7 2v20" /> <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7" />`, 'Attività': `<circle cx="12" cy="12" r="10" /> <path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" />` };
+const TICO = { 'Trasferimento': `<path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15" /> <circle cx="18" cy="19" r="3" /> <circle cx="6" cy="5" r="3" />`, 'Alloggio': `<path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8" /> <path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4" /> <path d="M12 4v6" /> <path d="M2 18h20" />`, 'Ristorante': `<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" /> <path d="M7 2v20" /> <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7" />`, 'Attività': `<circle cx="12" cy="12" r="10" /> <path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z" />`, Promemoria: `<path d="M10.268 21a2 2 0 0 0 3.464 0" /> <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />`, Info: `<circle cx="12" cy="12" r="10" /> <path d="M12 16v-4" /> <path d="M12 8h.01" />` };
 const tico = x => { const t = tipoDi(x); return TICO[t] ? `<svg class="tico t${Object.keys(TICO).indexOf(t)}" viewBox="0 0 24 24" role="img" aria-label="${t}">${TICO[t]}</svg>` : ''; };
 const TUTTE = [...new Map([...Object.values(TIPI).flat().flatMap(f => Array.isArray(f[0]) ? f : [f]), ...EXTRA].map(f => [f[0], f])).values()];
 const campi = r => { const f = TIPI[tipoDi(r.tipo)] || (nz(r.titolo) ? [[ORA, TIT]] : []), ha = new Set(f.flatMap(x => Array.isArray(x[0]) ? x.map(y => y[0]) : [x[0]])); // una voce gia' scritta resta visibile anche cambiando tipo
   return [['tipo', 'Che tipo di attività è?', 'tipo'], ...f.slice(0, 1), ...(r.alternativaDi && f.length ? [[['tipoAlternativa', 'Quando vale', ['Maltempo', 'A scelta']], ['quando', 'In che caso']]] : []), ...f.slice(1), ...TUTTE.filter(x => !ha.has(x[0]) && nz(r[x[0]]))]; };
+// Numeri di telefono: un tocco per chiamare, uno per WhatsApp. Con prefisso (+962 ...) o cellulari italiani.
+const tel = s => s.replace(/(^|[^\d+])(\+\d[\d ().-]{6,18}\d|3\d{2}[ .]?\d{3}[ .]?\d{3,4})(?!\d)/g, (_, a, n) => { const d = (n[0] === '+' ? '' : '39') + n.replace(/\D/g, ''); return `${a}<span class="tel"><a href="tel:+${d}">${n}</a><a href="https://wa.me/${d}" target="_blank" rel="noopener">WhatsApp</a></span>`; });
 const DOVE = { 'Attività': 'Ritrovo', Ristorante: 'Dove', Alloggio: 'Dove' };
-const dett = a => [[a.mezzo, [a.da && 'da ' + a.da, a.verso && 'a ' + a.verso].filter(Boolean).join(' ')].filter(Boolean).join(' '), a.luogo && (DOVE[tipoDi(a.tipo)] || 'Dove') + ': ' + a.luogo, a.portare && 'Da portare: ' + a.portare].filter(Boolean).map(x => `<p class="kv">${esc(x[0].toUpperCase() + x.slice(1))}</p>`).join('');
+const dett = a => [[a.mezzo, [a.da && 'da ' + a.da, a.verso && 'a ' + a.verso].filter(Boolean).join(' ')].filter(Boolean).join(' '), a.luogo && (DOVE[tipoDi(a.tipo)] || 'Dove') + ': ' + a.luogo, a.portare && 'Da portare: ' + a.portare].filter(Boolean).map(x => `<p class="kv">${conLink(x[0].toUpperCase() + x.slice(1))}</p>`).join('');
 // Nel cestino compare solo cio' che e' stato eliminato da se': il resto torna insieme al viaggio, al giorno o all'attivita'.
 const cestino = () => { const via = id => id && DB.get(id)?.eliminato === '1'; return [...DB.rec.values()].filter(r => r.eliminato === '1' && r.cancellato !== '-' && (r.cancellato ? r.cancellato.endsWith('|' + r.id) : true) && !via(r.viaggio) && !(r.tab === 'attivita' && via(r.giorno)) && !via(r.alternativaDi) && !via(r.prenotazione)).sort((a, b) => (b.cancellato || '').localeCompare(a.cancellato || '')); };
 let bozza = null; // attivita' nuova: entra nel programma solo quando ha un titolo
-let mod = ''; // 'info' quando si modificano le info del viaggio
 let nuova = null, ed = null, open = new Set(), back = null;
 const route = () => { const [t = '', v = 'programma', g = ''] = location.hash.slice(1).split('--'); return { t: DB.get(t)?.tab === 'viaggi' && DB.get(t).eliminato !== '1' ? t : '', v, g }; };
 const ofT = (tab, t) => DB.list(tab, r => r.viaggio === t);
@@ -53,7 +56,7 @@ const links = s => nz(s).split('\n').map(l => { const i = l.lastIndexOf('|'), u 
 const active = b => { const a = b.attivita && DB.get(b.attivita); if (!a || a.eliminato === '1') return true; return a.alternativaDi ? DB.get(a.alternativaDi)?.scelta === a.id : eff(a) === a || eff(a).tipoAlternativa !== 'Maltempo'; };
 const due = s => { const g = gap(s); return g < 0 ? `scaduta da ${-g} g` : g === 0 ? 'oggi' : g === 1 ? 'domani' : g < 15 ? `tra ${g} giorni` : fd(s, { day: 'numeric', month: 'short' }); };
 const bpill = b => `<button class="tag ${cls(b.stato)}" data-a="see" data-id="${b.id}">${esc(b.stato || 'Da prenotare')}: ${esc(b.titolo)}${okD(b.entro) && b.stato !== 'Prenotata' ? ', entro ' + due(b.entro) : ''}</button>`;
-const info = (id, s) => nz(s) ? `<p class="info">${esc(s)}</p>` : '';
+const info = (id, s) => nz(s) ? `<p class="info">${conLink(s)}</p>` : '';
 const editB = (id, l) => `<button class="ico" data-a="edit" data-id="${id}" aria-label="Modifica ${esc(l)}">${ico('edit')}</button>`;
 const add = (l, tab, x = {}) => `<button class="btn small" data-a="add" data-tab="${tab}" data-x="${esc(JSON.stringify(x))}">+ ${l}</button>`;
 
@@ -67,7 +70,7 @@ function stateLine() {
 // Differenze che vale la pena chiedere: niente cose nel cestino, campi interni o valori gia' uguali.
 const conf = () => (DB.meta.conflitti || []).map((x, i) => ({ ...x, i })).filter(x => { const o = DB.get(x.id), t = o && (o.tab === 'viaggi' ? o : DB.get(o.viaggio)); return o && t && o.eliminato !== '1' && t.eliminato !== '1' && !['ordine', 'eliminato', 'cancellato', 'viaggio', 'giorno', 'alternativaDi'].includes(x.campo) && nz(o[x.campo]) !== nz(x.altro); });
 const voce = (tab, k) => ((tab === 'attivita' ? [['tipo', 'Tipo'], ...TUTTE, ...SEGNI.map(x => [x[0], x[1]])] : (FORM[tab]?.f || []).flatMap(f => Array.isArray(f[0]) ? f : [f])).find(f => f[0] === k) || [k, k])[1];
-const TOPI = Object.fromEntries(Object.entries({ sync: `<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /> <path d="M21 3v5h-5" /> <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /> <path d="M8 16H3v5" />`, bin: `<path d="M10 11v6" /> <path d="M14 11v6" /> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /> <path d="M3 6h18" /> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />`, edit: `<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /> <path d="m15 5 4 4" />` }).map(([k, d]) => [k, `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`]));
+const TOPI = Object.fromEntries(Object.entries({ sync: `<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /> <path d="M21 3v5h-5" /> <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /> <path d="M8 16H3v5" />`, bin: `<path d="M10 11v6" /> <path d="M14 11v6" /> <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" /> <path d="M3 6h18" /> <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />`, edit: `<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /> <path d="m15 5 4 4" />`, grip: `<circle cx="9" cy="12" r="1" /> <circle cx="9" cy="5" r="1" /> <circle cx="9" cy="19" r="1" /> <circle cx="15" cy="12" r="1" /> <circle cx="15" cy="5" r="1" /> <circle cx="15" cy="19" r="1" />` }).map(([k, d]) => [k, `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`]));
 const top_ = (home, up, mb = '') => `<header class="top"><div class="wrap">${home ? '<b>I miei viaggi</b>' : `<a class="btn small" href="#${up || ''}">‹ ${up ? 'Giorni' : 'Viaggi'}</a><b></b>`}<span class="state">${stateLine()}</span>${mb}${Sync.on ? `<button class="btn small ib ${Sync.busy ? 'gira' : ''}" data-a="sync" aria-label="Aggiorna" title="Aggiorna">${TOPI.sync}</button>` : ''}<button class="btn small ib" data-a="bin" aria-label="Cestino" title="Cestino">${TOPI.bin}</button></div>${conf().length ? '<div class="wrap"><button class="btn small" style="margin-bottom:10px" data-a="menu">Modifiche diverse, tocca per scegliere</button></div>' : ''}${nuova ? '<div class="wrap"><button class="btn small" style="margin-bottom:10px;background:#F6C445;color:#0b121c" data-a="version">Nuova versione, tocca per aggiornare</button></div>' : ''}</header>`;
 
 function home() {
@@ -86,7 +89,7 @@ const II = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" 
 const segni = (p, mod, txt) => `<div class="ics">${SEGNI.map(([k, l, d]) => { const v = nz(p[k]), money = k === 'costo' || k === 'pot', svg = `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
   if (!mod && k !== 'fatto') return `<span class="ic ${k} ${v ? 'on' : ''}" role="img" aria-label="${l}: ${v ? money ? esc(v) : 'sì' : 'no'}" title="${l}">${svg}${!v ? '' : money ? `<b>${esc(v)}</b>` : `<em>${ico('ok')}</em>`}</span>`;
   if (mod && imp?.id === p.id && imp.k === k) return `<span class="ic ${k} on">${svg}<input data-imp value="${esc(imp.v)}" size="5" enterkeyhint="done" aria-label="${l}, importo" placeholder="€"></span>`;
-  return `<button class="ic ${k} ${v ? 'on' : ''}" data-a="segno" data-id="${p.id}" data-k2="${k}" aria-label="${l}${money && v ? ' ' + esc(v) : ''}" title="${l}" ${money ? '' : `aria-pressed="${!!v}"`}>${svg}${money && v ? `<b>${esc(v)}</b>` : ''}${!money && v ? `<em>${ico('ok')}</em>` : ''}</button>`; }).join('')}${mod ? '' : nz(txt) ? `<button class="ic nota on" data-a="open" data-id="i${p.id}" aria-expanded="${open.has('i' + p.id)}" aria-label="Note" title="Note">${II}</button>` : `<span class="ic nota" role="img" aria-label="Note: nessuna" title="Note">${II}</span>`}</div>${!mod && nz(txt) && open.has('i' + p.id) ? `<p class="info nt">${esc(txt)}</p>` : ''}`;
+  return `<button class="ic ${k} ${v ? 'on' : ''}" data-a="segno" data-id="${p.id}" data-k2="${k}" aria-label="${l}${money && v ? ' ' + esc(v) : ''}" title="${l}" ${money ? '' : `aria-pressed="${!!v}"`}>${svg}${money && v ? `<b>${esc(v)}</b>` : ''}${!money && v ? `<em>${ico('ok')}</em>` : ''}</button>`; }).join('')}${mod ? '' : nz(txt) ? `<button class="ic nota on" data-a="open" data-id="i${p.id}" aria-expanded="${open.has('i' + p.id)}" aria-label="Note" title="Note">${II}</button>` : `<span class="ic nota" role="img" aria-label="Note: nessuna" title="Note">${II}</span>`}</div>${!mod && nz(txt) && open.has('i' + p.id) ? `<p class="info nt">${conLink(txt)}</p>` : ''}`;
 const salvaImp = () => { clearTimeout(impT); if (!imp) return; const { id, k, v } = imp, x = nz(v); imp = null; const n = /^\d+([.,]\d+)?$/.test(x) ? x + ' €' : x; if (bozza?.id === id) bozza[k] = n; else if (n !== nz(DB.get(id)?.[k])) DB.set([{ id, [k]: n }]); segniPan(); };
 const segniPan = () => { const c = $('#panel .ics'), r = bozza || DB.get(ed); if (!c || !r) return; inR = true; c.outerHTML = segni(r, true); inR = false; const i = $('[data-imp]'); if (i) { i.focus({ preventScroll: true }); i.setSelectionRange(i.value.length, i.value.length); } };
 document.addEventListener('input', e => { if (imp && e.target.dataset.imp !== undefined) imp.v = e.target.value; });
@@ -95,7 +98,7 @@ document.addEventListener('keydown', e => { if (imp && e.key === 'Enter' && e.ta
 function actHTML(p) {
   const a = eff(p), A = alts(p.id), bs = DB.list('prenotazioni', b => b.attivita === a.id && b.stato !== 'Annullata'), isO = open.has('alt' + p.id), rain = a !== p && a.tipoAlternativa === 'Maltempo', nM = A.filter(x => x.tipoAlternativa === 'Maltempo').length, ora = a.ora || p.ora, hold = rain ? DB.list('prenotazioni', b => b.attivita === p.id && ['Prenotata', 'In attesa'].includes(b.stato)) : [];
   const opt = x => `<div class="alt"><div><b>${esc(x.titolo)}</b>${x === p ? '<span class="hint">Attività prevista</span>' : `<span class="hint">${esc(x.quando || x.tipoAlternativa)}</span>${info(x.id, x.info)}<div class="tags">${links(x.link)}${DB.list('prenotazioni', b => b.attivita === x.id).map(bpill).join('')}</div>`}</div><div class="row">${a === x ? '<span class="tag grn">In uso</span>' : `<button class="btn small" data-a="use" data-id="${p.id}" data-alt="${x === p ? '' : x.id}">Usa</button>`}${x === p ? '' : editB(x.id, x.titolo)}</div></div>`;
-  return `<div class="act"><div class="tm"><time>${esc(ora)}${p.fuso ? `<small>${esc(p.fuso)}</small>` : ''}</time>${tico(a.tipo || p.tipo)}</div><div class="body"><h3>${esc((a === p || a.tipoAlternativa === 'Maltempo' ? a.titolo : p.titolo + ': ' + a.titolo) || 'Senza titolo')}</h3>${rain ? `<span class="tag rain">Piano B: ${esc(a.quando || 'maltempo')}</span>` : ''}${hold.length ? `<p class="warn">Da spostare o disdire: ${hold.map(b => esc(b.titolo) + (okD(b.cancella) ? ' (gratis fino a ' + fd(b.cancella) + ')' : '')).join(', ')}</p>` : ''}${dett(a)}
+  return `<div class="act"><div class="tm"><time>${esc(ora)}${nz(a.fine || p.fine) ? `<small>– ${esc(a.fine || p.fine)}</small>` : ''}${p.fuso ? `<small>${esc(p.fuso)}</small>` : ''}</time>${tico(a.tipo || p.tipo)}</div><div class="body"><h3>${esc((a === p || a.tipoAlternativa === 'Maltempo' ? a.titolo : p.titolo + ': ' + a.titolo) || 'Senza titolo')}</h3>${rain ? `<span class="tag rain">Piano B: ${esc(a.quando || 'maltempo')}</span>` : ''}${hold.length ? `<p class="warn">Da spostare o disdire: ${hold.map(b => esc(b.titolo) + (okD(b.cancella) ? ' (gratis fino a ' + fd(b.cancella) + ')' : '')).join(', ')}</p>` : ''}${dett(a)}
 <div class="tags">${bs.map(bpill).join('')}${links(a.link)}${(a.spesa || p.spesa) ? `<span class="tag">${esc(a.spesa || p.spesa)}${a !== p && a.costo ? ', ' + esc(a.costo) : ''}</span>` : ''}${p.transfer ? `<span class="tag">${esc(p.transfer)} h${!p.tipo || p.tipo === 'Trasferimento' ? ' di viaggio' : ''}</span>` : ''}</div>
 ${A.length ? `<button class="more" data-a="open" data-id="alt${p.id}" aria-expanded="${isO}">${isO ? 'Chiudi alternative' : `${A.length} alternativ${A.length > 1 ? 'e' : 'a'}${nM ? ', ' + nM + ' per il maltempo' : ''}`}</button>` : ''}${isO ? `<div class="alts">${[p, ...A].map(opt).join('')}</div>` : ''}</div>${editB(p.id, p.titolo)}${segni(p, false, a === p || rain ? a.info : [a.info, p.info].filter(nz).join('\n\n'))}</div>`;
 }
@@ -115,18 +118,36 @@ function giorno(t, id) {
 }
 
 // Info generali del viaggio: valgono per tutti i giorni. Sul foglio sono gli appunti "Da sapere" e "Da portare".
-const conLink = s => esc(s).replace(/https?:\/\/[^\s<]+[^\s<.,;:)]/g, u => `<a href="${u}" target="_blank" rel="noopener">${u.replace(/^https?:\/\/(www\.)?/, '')}</a>`);
-const infoV = t => ofT('appunti', t).filter(a => a.tipo === 'Da sapere' || a.tipo === 'Da portare').sort((a, b) => num(a.ordine) - num(b.ordine));
-function infoPag(t) {
-  const M = mod === 'info', A = infoV(t.id), voce = a => { const m = !nz(a.titolo) && /^([^:\n]{2,40}):\s+([\s\S]+)$/.exec(a.testo || ''), h = a.titolo || m?.[1] || '', x = m ? m[2][0].toUpperCase() + m[2].slice(1) : a.testo || ''; return `<article class="iv" ${M ? `data-see="${a.id}"` : ''}><div>${h ? `<h3>${esc(h)}</h3>` : ''}${nz(x) ? `<p>${conLink(x)}</p>` : ''}</div>${M ? editB(a.id, h || 'info') : ''}</article>`; };
-  const sec = (k, h) => { const l = A.filter(a => a.tipo === k); return l.length ? (h ? `<h2 class="ih">${h}</h2>` : '') + l.map(voce).join('') : ''; };
-  return `${M ? `<div class="mb" role="status">${ico('edit')}<b>Stai modificando</b><button class="btn small" data-a="mod" data-id="info">Fatto</button></div>` : ''}<section class="day ${M ? 'mod' : ''}"><div class="dh"><div style="flex:1"><h2>Info viaggio</h2></div></div>${sec('Da sapere')}${sec('Da portare', 'Da portare')}${A.length ? '' : `<p class="empty">Ancora nessuna info.${M ? '' : ' Premi la matita in alto per aggiungerle.'}</p>`}${M ? `<div class="row" style="padding-top:12px">${add('Info', 'appunti', { tipo: 'Da sapere' })}</div>` : ''}</section>`;
+const conLink = s => esc(s).split(/(https?:\/\/[^\s<]+[^\s<.,;:)])/).map((x, i) => i % 2 ? `<a href="${x}" target="_blank" rel="noopener">${x.replace(/^https?:\/\/(www\.)?/, '')}</a>` : tel(x)).join('');
+const infoV = t => inOrdine(ofT('attivita', t).filter(a => a.giorno === 'info' && !a.alternativaDi));
+const infoPag = t => `<section class="day"><div class="dh"><div><h2>Info viaggio</h2></div></div>${infoV(t.id).map(actHTML).join('') || '<p class="empty">Ancora nessuna info.</p>'}<div class="row" style="padding-top:12px">${add('Info', 'attivita', { giorno: 'info', tipo: 'Info' })}</div></section>`;
+// Le vecchie info erano appunti di solo testo: qui diventano voci come le attivita'. L'id fisso evita doppioni fra dispositivi.
+function migra() {
+  const n = []; for (const a of DB.rec.values()) if (a.tab === 'appunti' && (a.tipo === 'Da sapere' || a.tipo === 'Da portare') && !DB.get(a.id + '-n')) {
+    const m = !nz(a.titolo) && /^([^:\n]{2,40}):\s+([\s\S]+)$/.exec(a.testo || ''), testo = m ? m[2][0].toUpperCase() + m[2].slice(1) : a.testo || '', h = a.titolo || m?.[1] || testo.split('\n')[0].slice(0, 60);
+    n.push({ id: a.id + '-n', tab: 'attivita', viaggio: a.viaggio, giorno: 'info', tipo: 'Info', titolo: (a.tipo === 'Da portare' ? 'Da portare: ' : '') + h, info: testo === h ? '' : testo, dire: a.dire, fatto: a.fatto, ordine: num(a.ordine) + (a.tipo === 'Da portare' ? 5000 : 0), eliminato: a.eliminato, cancellato: a.cancellato ? a.cancellato.replace('|' + a.id, '|' + a.id + '-n') : '' });
+  }
+  if (n.length) DB.set(n, { undo: false, silent: true });
 }
+// Ordine a mano: si trascinano le voci senza orario, quelle con l'orario stanno al loro posto.
+const listaOrd = A => { const l = inOrdine(A), or = a => eff(a).ora || a.ora; return l.length < 2 || l.every(or) ? '' : `<h3>Ordine</h3><p class="hint">Trascina dalla maniglia.${l.some(or) ? ' Chi ha un orario resta al suo posto.' : ''}</p><ul class="ol">${l.map(a => `<li data-id="${a.id}">${tico(a.tipo)}<span>${esc(a.titolo || 'Senza titolo')}</span>${or(a) ? `<time>${esc(or(a))}</time>` : `<button class="grip" aria-label="Sposta ${esc(a.titolo)}, frecce su e giù">${TOPI.grip}</button>`}</li>`).join('')}</ul>`; };
+const salvaOrd = () => DB.set([...$('#panel .ol').children].map((l, i) => ({ id: l.dataset.id, ordine: (i + 1) * 10 })));
+let tr = null; // riga che si sta trascinando: si spostano le vicine, cosi' il dito non perde la presa
+document.addEventListener('pointerdown', e => { const g = e.target.closest('.grip'); if (!g) return; e.preventDefault(); tr = g.closest('li'); tr.classList.add('tr'); tr.mosso = false; });
+document.addEventListener('pointermove', e => {
+  if (!tr) return; const y = e.clientY, P = $('#panel'), u = tr.parentNode; let k;
+  while ((k = tr.previousElementSibling) && y < k.getBoundingClientRect().top + k.offsetHeight / 2) { u.insertBefore(k, tr.nextSibling); tr.mosso = true; }
+  while ((k = tr.nextElementSibling) && y > k.getBoundingClientRect().top + k.offsetHeight / 2) { u.insertBefore(k, tr); tr.mosso = true; }
+  if (y < 70) P.scrollTop -= 12; else if (y > innerHeight - 70) P.scrollTop += 12;
+});
+const lascia = () => { if (!tr) return; tr.classList.remove('tr'); const m = tr.mosso; tr = null; if (m) salvaOrd(); };
+document.addEventListener('pointerup', lascia); document.addEventListener('pointercancel', lascia);
+document.addEventListener('keydown', e => { const g = e.target.closest?.('.grip'); if (!g || !/^Arrow(Up|Down)$/.test(e.key)) return; e.preventDefault(); const l = g.closest('li'), k = e.key === 'ArrowUp' ? l.previousElementSibling : l.nextElementSibling; if (!k) return; l.parentNode.insertBefore(k, e.key === 'ArrowUp' ? l.nextSibling : l); salvaOrd(); });
 function render() {
   const { t, v, g } = route(); let h;
   if (!t) h = home(); else {
     const T = DB.get(t), inG = v === 'giorno' && DB.get(g)?.eliminato !== '1' && DB.get(g)?.viaggio === t, inI = v === 'info';
-    h = `<div style="--trip:${esc(T.colore || COL[3])}">${top_(0, (inG || inI) && t, inI ? `<button class="btn small ib ${mod ? 'att' : ''}" data-a="mod" data-id="info" aria-pressed="${!!mod}" aria-label="Modifica info" title="Modifica info">${TOPI.edit}</button>` : `<button class="btn small ib" data-a="edit" data-id="${inG ? g : t}" aria-label="Modifica ${inG ? 'giorno' : 'viaggio'}" title="Modifica ${inG ? 'giorno' : 'viaggio'}">${TOPI.edit}</button>`)}${inG ? `<div class="hero mini">${barra(T, g)}</div>` : inI ? `<div class="hero mini"><div class="wrap gn"><span></span><p>${esc(T.nome)}</p></div></div>` : `<div class="hero"><div class="wrap hv"><div><h1>${esc(T.nome)}</h1><p>${okD(T.inizio) ? fd(T.inizio) + (okD(T.fine) ? ' – ' + fd(T.fine) : '') : 'Date da decidere'}</p></div><a class="hi" href="#${t}--info">${II}Info</a></div></div>`}<main class="wrap">${inG ? giorno(T, g) : inI ? infoPag(T) : programma(T)}</main></div>`;
+    h = `<div style="--trip:${esc(T.colore || COL[3])}">${top_(0, (inG || inI) && t, inI ? `<button class="btn small ib" data-a="ordInfo" data-id="${t}" aria-label="Ordina info" title="Ordina info">${TOPI.edit}</button>` : `<button class="btn small ib" data-a="edit" data-id="${inG ? g : t}" aria-label="Modifica ${inG ? 'giorno' : 'viaggio'}" title="Modifica ${inG ? 'giorno' : 'viaggio'}">${TOPI.edit}</button>`)}${inG ? `<div class="hero mini">${barra(T, g)}</div>` : inI ? `<div class="hero mini"><div class="wrap gn"><span></span><p>${esc(T.nome)}</p></div></div>` : `<div class="hero"><div class="wrap hv"><div><h1>${esc(T.nome)}</h1><p>${okD(T.inizio) ? fd(T.inizio) + (okD(T.fine) ? ' – ' + fd(T.fine) : '') : 'Date da decidere'}</p></div><a class="hi" href="#${t}--info">${II}Info</a></div></div>`}<main class="wrap">${inG ? giorno(T, g) : inI ? infoPag(T) : programma(T)}</main></div>`;
   }
   inR = true; $('#app').innerHTML = h; inR = false;
 }
@@ -134,12 +155,12 @@ function render() {
 function editor(id) {
   if (bozza?.id !== id) bozza = null;
   const r = bozza || DB.get(id); if (!r) return; ed = id; back ||= document.activeElement;
-  const k = r.tab === 'attivita' && r.alternativaDi ? 'alternativa' : r.tab, F = FORM[k], t = r.viaggio, voci = r.tab === 'attivita' ? campi(r) : F.f, vuota = r.tab === 'attivita' && voci.length === 1;
+  const k = r.tab === 'attivita' && r.alternativaDi ? 'alternativa' : r.tab, F = FORM[k], t = r.viaggio, voci = r.tab === 'attivita' ? campi(r).slice(r.giorno === 'info' ? 1 : 0) : F.f, vuota = r.tab === 'attivita' && r.giorno !== 'info' && voci.length === 1, nome = r.giorno === 'info' ? 'Info' : F.t;
   const one = ([key, l, ty]) => { const v = r[key] || ''; let c;
     if (Array.isArray(ty)) c = `<select data-k="${key}">${[...new Set([...ty, v])].map(o => `<option value="${esc(o)}" ${o === v ? 'selected' : ''}>${esc(o || '–')}</option>`).join('')}</select>`;
     else if (ty === 'area') c = `<textarea data-k="${key}">${esc(v)}</textarea>`;
     else if (ty === 'color') return `<fieldset class="f sw"><legend>${l}</legend><div>${COLN.map((n, i) => `<label style="--c:${COL[i]}" title="${n}"><input type="radio" name="colore" data-k="${key}" value="${COL[i]}" aria-label="${n}" ${COL[i] === v ? 'checked' : ''}><span>${ico('ok')}</span></label>`).join('')}</div></fieldset>`;
-    else if (ty === 'tipo') return `<fieldset class="f ti"><legend>${l}</legend><div>${Object.keys(TIPI).map(n => `<label><input type="radio" name="tipo" data-k="tipo" value="${n}" ${n === tipoDi(v) ? 'checked' : ''}><span>${tico(n).replace(/role=.*?>/, 'aria-hidden="true">')}${n}</span></label>`).join('')}</div></fieldset>`;
+    else if (ty === 'tipo') return `<fieldset class="f ti"><legend>${l}</legend><div>${Object.keys(TIPI).filter(n => n !== 'Info').map(n => `<label><input type="radio" name="tipo" data-k="tipo" value="${n}" ${n === tipoDi(v) ? 'checked' : ''}><span>${tico(n).replace(/role=.*?>/, 'aria-hidden="true">')}${n}</span></label>`).join('')}</div></fieldset>`;
     else if (ty === 'act') c = `<select data-k="${key}"><option value="">–</option>${ofT('attivita', t).sort((a, b) => (DB.get(a.giorno)?.data || '').localeCompare(DB.get(b.giorno)?.data || '') || ord(a, b)).map(a => `<option value="${a.id}" ${a.id === v ? 'selected' : ''}>${esc(fd(DB.get(a.giorno)?.data, { weekday: 'short', day: 'numeric' }) + ' ' + a.ora + ' ' + a.titolo + (a.alternativaDi ? ' (alternativa)' : ''))}</option>`).join('')}</select>`;
     else if (ty === 'con') c = `<select data-k="${key}"><option value="">–</option>${ofT('contatti', t).map(a => `<option value="${a.id}" ${a.id === v ? 'selected' : ''}>${esc(a.nome)}</option>`).join('')}</select>`;
     else if (ty === 'ore') c = `<input data-k="${key}" inputmode="decimal" placeholder="es. 1,5" value="${esc(v)}">`;
@@ -147,8 +168,9 @@ function editor(id) {
     return `<label class="f">${l}${c}</label>`; };
   let x = '';
   if (k === 'prenotazioni') x = `<h3>Voucher e biglietti</h3><p class="hint">${Sync.on ? 'Il file si salva sul tuo Drive e su ogni dispositivo, così lo apri anche senza rete.' : 'Il file si salva su questo dispositivo, così lo apri anche senza rete.'}</p>${DB.list('allegati', a => a.prenotazione === id).map(a => `<div class="row"><button class="lk" data-a="file" data-id="${a.id}">${ico('file')}${esc(a.nome)}</button><button class="btn small del" data-a="del" data-id="${a.id}">Togli</button></div>`).join('')}<label class="f">Aggiungi file<input type="file" id="up"></label>`;
+  if (r.tab === 'giorni') x = listaOrd(ofT('attivita', t).filter(a => a.giorno === id && !a.alternativaDi));
   if (vuota || bozza) x = '';
-  $('#panel').innerHTML = `<div class="pn" role="dialog" aria-modal="true" aria-label="${F.t}"><div class="ph"><h2>${bozza ? r.tab === 'appunti' ? 'Nuova info' : 'Nuova attività' : F.t}</h2>${bozza ? '<div class="row"><button class="btn" data-a="scarta">Annulla</button><button class="btn main" data-a="salva">Salva</button></div>' : '<button class="btn main" data-a="close">Fatto</button>'}</div>${voci.map(f => Array.isArray(f[0]) ? `<div class="two${f[0][0] === 'ora' ? ' ot' : f.length > 2 ? ' tre' : ''}">${f.map(one).join('')}</div>` : one(f)).join('')}${r.tab === 'attivita' && !vuota ? segni(r, true) : ''}${x}${bozza ? '' : `<button class="btn del" data-a="del" data-id="${id}">Elimina</button>`}</div>`;
+  $('#panel').innerHTML = `<div class="pn" role="dialog" aria-modal="true" aria-label="${F.t}"><div class="ph"><h2>${bozza ? r.giorno === 'info' ? 'Nuova info' : 'Nuova attività' : nome}</h2>${bozza ? '<div class="row"><button class="btn" data-a="scarta">Annulla</button><button class="btn main" data-a="salva">Salva</button></div>' : '<button class="btn main" data-a="close">Fatto</button>'}</div>${voci.map(f => Array.isArray(f[0]) ? `<div class="two${f[0][0] === 'ora' && f[1][0] === 'titolo' ? ' ot' : f.length > 2 ? ' tre' : ''}">${f.map(one).join('')}</div>` : one(f)).join('')}${r.tab === 'attivita' && !vuota ? segni(r, true) : ''}${x}${bozza ? '' : `<button class="btn del" data-a="del" data-id="${id}">Elimina</button>`}</div>`;
   for (const c of $('#panel').querySelectorAll('textarea')) c.style.height = Math.min(c.scrollHeight + 3, 360) + 'px';
   $('#panel .btn.main').focus({ preventScroll: true });
 }
@@ -173,7 +195,7 @@ const DO = {
     else { const v = nz(r[k]) ? '' : k === 'fatto' ? '1' : 'Da dire'; if (r === bozza) r[k] = v; else DB.set([{ id: r.id, [k]: v }]); }
     segniPan(); if (!imp) $(`#panel .ic.${k}`)?.focus({ preventScroll: true });
   },
-  mod(d) { mod = mod === d.id ? '' : d.id; render(); $('[data-a=mod]')?.focus({ preventScroll: true }); },
+  ordInfo(d) { back ||= document.activeElement; ed = null; $('#panel').innerHTML = `<div class="pn" role="dialog" aria-modal="true" aria-label="Info viaggio"><div class="ph"><h2>Info viaggio</h2><button class="btn main" data-a="close">Fatto</button></div>${listaOrd(infoV(d.id)) || '<p class="hint">Quando ci sono almeno due info, qui puoi metterle in ordine.</p>'}</div>`; $('#panel .btn.main').focus({ preventScroll: true }); },
   see(d) { // prenotazione in sola lettura
     salvaImp(); flush(); const r = DB.get(d.id); if (!r) return; ed = null; back ||= document.activeElement;
     const F = FORM[r.tab].f.flatMap(f => Array.isArray(f[0]) ? f : [f]).filter(f => !['titolo', 'info', 'link', 'note'].includes(f[0]) && nz(r[f[0]]) && !(f[0] === 'valuta' && !nz(r.importo)));
@@ -210,13 +232,12 @@ const DO = {
   clashAll() { DB.setMeta('conflitti', []); close(); DB.emit(); },
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; if (b.tagName === 'A') e.preventDefault(); DO[b.dataset.a](b.dataset, b); });
-document.addEventListener('click', e => { const c = e.target.closest('[data-see]'); if (c && !e.target.closest('a,button,.ics') && !String(getSelection())) DO.edit({ id: c.dataset.see }); });
-let last = ''; addEventListener('hashchange', () => { salvaImp(); if (location.hash !== last) mod = ''; close(); render(); if (location.hash !== last) scrollTo(0, 0); last = location.hash; });
+let last = ''; addEventListener('hashchange', () => { salvaImp(); close(); render(); if (location.hash !== last) scrollTo(0, 0); last = location.hash; });
 addEventListener('online', () => { render(); Sync.ready && Sync.run(); }); addEventListener('offline', render); addEventListener('pagehide', () => { salvaImp(); flush(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { salvaImp(); flush(); } else if (Sync.ready) Sync.run(); });
-let st; DB.subs.push(() => { render(); clearTimeout(st); if (Sync.ready && !Sync.busy && !Sync.error && DB.dirty()) st = setTimeout(() => Sync.run(), 4000); });
+let st; DB.subs.push(() => { migra(); render(); clearTimeout(st); if (Sync.ready && !Sync.busy && !Sync.error && DB.dirty()) st = setTimeout(() => Sync.run(), 4000); });
 (async () => {
-  await DB.open(); Sync.restore();
+  await DB.open(); migra(); Sync.restore();
   if (CONFIG.DEMO && !DB.rec.size) try { DB.set((await (await fetch('viaggi.json')).json()).righe, { undo: false, silent: true }); } catch {}
   const { t, v } = route(), g = t && v === 'programma' && ofT('giorni', t).find(g => g.data === today()); if (g) history.replaceState(null, '', `#${t}`), location.hash = `${t}--giorno--${g.id}`; render(); // in viaggio si apre su oggi
   if (Sync.on && Sync.ready) Sync.run();
