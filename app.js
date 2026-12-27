@@ -11,7 +11,7 @@ const COL = ['#F3866B', '#EE7FB4', '#3FC7BA', '#74B1FB', '#E8C757', '#A9D36A', '
 const SPESA = ['', 'Inclusa (WeRoad)', 'Cassa comune', 'A carico dei pax', 'Mia', 'Gratis'];
 const FORM = {
   viaggi: { t: 'Viaggio', f: [['nome', 'Nome'], [['inizio', 'Inizio', 'date'], ['fine', 'Fine', 'date']], ['colore', 'Colore', 'color']] },
-  giorni: { t: 'Giorno', f: [['titolo', 'Titolo'], ['data', 'Data', 'date'], ['note', 'Note del giorno', 'area']] },
+  giorni: { t: 'Giorno', f: [['titolo', 'Titolo'], ['data', 'Data', 'date']] },
   attivita: { t: 'Attività' }, alternativa: { t: 'Alternativa' },
   prenotazioni: { t: 'Prenotazione', f: [['titolo', 'Cosa'], [['stato', 'Stato', STATI], ['persone', 'Per quante persone', 'number']], [['entro', 'Da fare entro', 'date'], ['cancella', 'Disdetta gratis fino al', 'date']], [['importo', 'Importo'], ['valuta', 'Valuta'], ['pagato', 'Pagata', ['No', 'Acconto', 'Sì']]], [['spesa', 'Chi paga', SPESA], ['carta', 'Carta usata']], ['riferimento', 'Numero di prenotazione'], [['attivita', 'Attività', 'act'], ['contatto', 'Contatto', 'con']], ['link', 'Link a mail o siti (uno per riga, anche "nome | link")', 'area'], ['note', 'Note', 'area']] },
   contatti: { t: 'Contatto', f: [[['nome', 'Nome'], ['ruolo', 'Per cosa']], [['telefono', 'Telefono', 'tel'], ['email', 'Email', 'email']], ['link', 'Link', 'area'], ['note', 'Note', 'area']] },
@@ -109,7 +109,7 @@ const barra = (t, id) => { const G = giorniDi(t.id), i = G.findIndex(g => g.id =
 function giorno(t, id) {
   const G = giorniDi(t.id), i = G.findIndex(g => g.id === id), g = G[i]; if (!g) return programma(t);
   const A = ofT('attivita', t.id).filter(a => !a.alternativaDi && a.giorno === id);
-  return `<section class="day"><div class="dh"><div><p>Giorno ${i + 1}${okD(g.data) ? ', ' + fd(g.data, { weekday: 'long', day: 'numeric', month: 'long' }) : ''}</p><h2>${esc(g.titolo || 'Senza titolo')}</h2></div></div>${nz(g.note) ? `<div class="dn">${info(g.id, g.note)}</div>` : ''}${A.sort((a, b) => ord({ ...a, ora: eff(a).ora || a.ora }, { ...b, ora: eff(b).ora || b.ora })).map(actHTML).join('') || '<p class="empty">Ancora nessuna attività.</p>'}<div class="row" style="padding-top:12px">${add('Attività', 'attivita', { giorno: g.id })}</div></section>`;
+  return `<section class="day"><div class="dh"><div><p>Giorno ${i + 1}${okD(g.data) ? ', ' + fd(g.data, { weekday: 'long', day: 'numeric', month: 'long' }) : ''}</p><h2>${esc(g.titolo || 'Senza titolo')}</h2></div></div>${A.sort((a, b) => ord({ ...a, ora: eff(a).ora || a.ora }, { ...b, ora: eff(b).ora || b.ora })).map(actHTML).join('') || '<p class="empty">Ancora nessuna attività.</p>'}<div class="row" style="padding-top:12px">${add('Attività', 'attivita', { giorno: g.id })}</div></section>`;
 }
 
 // Info generali del viaggio: valgono per tutti i giorni. Sul foglio sono gli appunti "Da sapere" e "Da portare".
