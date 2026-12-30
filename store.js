@@ -2,7 +2,7 @@
 const TABS = {
   viaggi: ['nome', 'tipo', 'inizio', 'fine', 'luogo', 'persone', 'codice', 'colore', 'note', 'link', 'scenario'],
   giorni: ['viaggio', 'data', 'titolo', 'note'],
-  attivita: ['viaggio', 'giorno', 'ora', 'fuso', 'titolo', 'info', 'link', 'transfer', 'spesa', 'costo', 'dire', 'fatto', 'alternativaDi', 'tipoAlternativa', 'quando', 'scelta', 'ordine', 'tipo', 'mezzo', 'da', 'verso', 'luogo', 'portare', 'pot', 'fine'],
+  attivita: ['viaggio', 'giorno', 'ora', 'fuso', 'titolo', 'info', 'link', 'transfer', 'spesa', 'costo', 'dire', 'fatto', 'alternativaDi', 'tipoAlternativa', 'quando', 'scelta', 'ordine', 'tipo', 'mezzo', 'da', 'verso', 'luogo', 'portare', 'pot', 'fine', 'prenota', 'entro'],
   prenotazioni: ['viaggio', 'attivita', 'titolo', 'stato', 'persone', 'entro', 'cancella', 'importo', 'valuta', 'pagato', 'spesa', 'carta', 'riferimento', 'contatto', 'link', 'note'],
   contatti: ['viaggio', 'nome', 'ruolo', 'telefono', 'email', 'link', 'note'],
   appunti: ['viaggio', 'tipo', 'testo', 'scadenza', 'dire', 'fatto', 'ordine', 'titolo'],
